@@ -2,7 +2,7 @@
 
 | ADR | Decision |
 |---|---|
-| [0001](0001-required-request-headers.md) | Required request headers |
+| [0001](0001-required-request-headers.md) | Required request headers (superseded by 0009) |
 | [0002](0002-uniform-error-responses.md) | Uniform error responses |
 | [0003](0003-money-as-bigdecimal.md) | Money as BigDecimal with scale 2 |
 | [0004](0004-transfers-transaction-and-optimistic-locking.md) | Transfers: one transaction with optimistic locking |
@@ -10,6 +10,7 @@
 | [0006](0006-separate-integration-test-source-set.md) | Separate source set for integration tests |
 | [0007](0007-paginated-list-endpoints.md) | Paginated list endpoints |
 | [0008](0008-postgresql-in-docker.md) | PostgreSQL in Docker, Testcontainers for integration tests |
+| [0009](0009-jwt-account-authorization.md) | JWT authentication and account-scoped authorization |
 
 To add one, copy the format into `NNNN-short-title.md` using the next number, add it here, and import it
 in `CLAUDE.md`. Don't rewrite an accepted ADR to change a decision: add a new ADR, set the old one's

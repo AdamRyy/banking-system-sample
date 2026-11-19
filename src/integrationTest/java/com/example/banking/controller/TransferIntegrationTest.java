@@ -1,5 +1,6 @@
 package com.example.banking.controller;
 
+import com.example.banking.TestJwt;
 import com.example.banking.TestcontainersConfiguration;
 import com.example.banking.model.Account;
 import com.example.banking.model.TransferDirection;
@@ -37,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * MockMvc runs on the test thread, so @Transactional rolls every test back and the shared
  * database stays as data.sql left it.
  */
-@SpringBootTest
+@SpringBootTest(properties = {TestJwt.HMAC_SECRET_PROPERTY, "app.security.jwt.algorithm=HS256"})
 @Import(TestcontainersConfiguration.class)
 @AutoConfigureMockMvc
 @Transactional
@@ -56,7 +57,7 @@ class TransferIntegrationTest {
     private EntityManager entityManager;
 
     private ResultActions transfer(long sourceId, long targetId, String amount) throws Exception {
-        return mockMvc.perform(withValidHeaders(post("/api/v1/transfers"))
+        return mockMvc.perform(withValidHeaders(post("/api/v1/transfers"), sourceId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sourceId\":%d,\"targetId\":%d,\"amount\":%s}".formatted(sourceId, targetId, amount)));
     }
@@ -128,7 +129,7 @@ class TransferIntegrationTest {
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.totalPages").value(2));
 
-        mockMvc.perform(withValidHeaders(get("/api/v1/accounts/2/transfers")))
+        mockMvc.perform(withValidHeaders(get("/api/v1/accounts/2/transfers"), 2))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.content[0].direction").value("INCOMING"))
@@ -137,9 +138,23 @@ class TransferIntegrationTest {
 
     @Test
     void transferHistoryOfUnknownAccountIsNotFound() throws Exception {
-        mockMvc.perform(withValidHeaders(get("/api/v1/accounts/99/transfers")))
+        mockMvc.perform(withValidHeaders(get("/api/v1/accounts/99/transfers"), 99))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_FOUND"));
+    }
+
+    @Test
+    void tokenCannotAccessAnotherAccount() throws Exception {
+        mockMvc.perform(withValidHeaders(get("/api/v1/accounts/2/limits"), 1))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"))
+                .andExpect(jsonPath("$.message").value("Token for account 1 cannot access account 2"));
+
+        mockMvc.perform(withValidHeaders(post("/api/v1/transfers"), 2)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sourceId\":1,\"targetId\":2,\"amount\":10}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
 
     @Test

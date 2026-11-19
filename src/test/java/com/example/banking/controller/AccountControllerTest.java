@@ -42,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AccountController.class)
-@Import({WebConfig.class, FixedClockConfig.class})
+@Import({WebConfig.class, FixedClockConfig.class, TestSecurityConfig.class})
 class AccountControllerTest {
 
     @Autowired
@@ -136,8 +136,17 @@ class AccountControllerTest {
     void transfersOfUnknownAccountReturnNotFound() throws Exception {
         when(transferHistoryService.getTransferHistory(eq(99L), any())).thenThrow(new AccountNotFoundException(99L));
 
-        expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/99/transfers")))
+        expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/99/transfers"), 99))
                 .andExpect(status().isNotFound()), "ACCOUNT_NOT_FOUND");
+    }
+
+    @Test
+    void rejectsAccountIdThatDoesNotMatchToken() throws Exception {
+        expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/2/limits"), 1))
+                .andExpect(status().isForbidden()), "FORBIDDEN")
+                .andExpect(jsonPath("$.message").value("Token for account 1 cannot access account 2"));
+
+        verify(accountService, never()).getLimits(any());
     }
 
     @Test
@@ -183,7 +192,7 @@ class AccountControllerTest {
     void returnsNotFoundForUnknownAccount() throws Exception {
         when(accountService.getLimits(2L)).thenThrow(new AccountNotFoundException(2L));
 
-        expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/2/limits")))
+        expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/2/limits"), 2))
                 .andExpect(status().isNotFound()), "ACCOUNT_NOT_FOUND")
                 .andExpect(jsonPath("$.message").value("Account with id 2 not found"));
     }

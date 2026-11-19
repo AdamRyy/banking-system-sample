@@ -1,25 +1,22 @@
 package com.example.banking.config;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.example.banking.security.JwtTokenValidator;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.method.HandlerTypePredicate;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.PathMatchConfigurer;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
-    private final String securityToken;
+    private final JwtTokenValidator jwtTokenValidator;
 
-    public WebConfig(@Value("${app.security.token}") String securityToken) {
-        this.securityToken = securityToken;
+    public WebConfig(JwtTokenValidator jwtTokenValidator) {
+        this.jwtTokenValidator = jwtTokenValidator;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new RequestHeadersInterceptor(securityToken))
+        registry.addInterceptor(new RequestHeadersInterceptor(jwtTokenValidator))
                 .addPathPatterns("/**")
                 .excludePathPatterns("/error");
     }
