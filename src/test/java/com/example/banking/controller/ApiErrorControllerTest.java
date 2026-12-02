@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ApiErrorController.class)
-@Import({WebConfig.class, FixedClockConfig.class})
+@Import({WebConfig.class, FixedClockConfig.class, TestSecurityConfig.class})
 class ApiErrorControllerTest {
 
     @Autowired

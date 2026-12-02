@@ -1,6 +1,6 @@
 # 0001. Required request headers
 
-Status: Accepted
+Status: Superseded by 0009
 Date: 2026-11-13
 
 ## Context
