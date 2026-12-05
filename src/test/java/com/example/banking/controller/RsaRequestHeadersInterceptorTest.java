@@ -1,8 +1,9 @@
 package com.example.banking.controller;
 
-import com.example.banking.TestJwt;
+import com.example.banking.JwtTestSupport;
 import com.example.banking.config.WebConfig;
 import com.example.banking.model.Limits;
+import com.example.banking.security.SecurityConfig;
 import com.example.banking.service.AccountService;
 import com.example.banking.service.TransferHistoryService;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AccountController.class)
-@Import({WebConfig.class, FixedClockConfig.class, TestRsaSecurityConfig.class})
+@Import({WebConfig.class, FixedClockConfig.class, SecurityConfig.class, TestRsaSecurityConfig.class})
 class RsaRequestHeadersInterceptorTest {
 
     private static final String URL = "/api/v1/accounts/1/limits";
@@ -59,7 +60,7 @@ class RsaRequestHeadersInterceptorTest {
     @Test
     void expiredRsaTokenIsRejected() throws Exception {
         mockMvc.perform(get(URL)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + TestJwt.expiredRsaTokenFor(1))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.expiredRsaTokenFor(1))
                         .header(CORRELATION_ID_HEADER, "test-correlation-id"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));

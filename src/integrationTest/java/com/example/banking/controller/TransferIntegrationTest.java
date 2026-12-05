@@ -1,6 +1,6 @@
 package com.example.banking.controller;
 
-import com.example.banking.TestJwt;
+import com.example.banking.JwtTestSupport;
 import com.example.banking.TestcontainersConfiguration;
 import com.example.banking.model.Account;
 import com.example.banking.model.TransferDirection;
@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * MockMvc runs on the test thread, so @Transactional rolls every test back and the shared
  * database stays as data.sql left it.
  */
-@SpringBootTest(properties = {TestJwt.HMAC_SECRET_PROPERTY, "app.security.jwt.algorithm=HS256"})
+@SpringBootTest(properties = {JwtTestSupport.HMAC_SECRET_PROPERTY, "app.security.jwt.algorithm=HS256"})
 @Import(TestcontainersConfiguration.class)
 @AutoConfigureMockMvc
 @Transactional

@@ -7,6 +7,7 @@ import com.example.banking.exception.AccountNotFoundException;
 import com.example.banking.exception.InsufficientFundsException;
 import com.example.banking.exception.TransferLimitExceededException;
 import com.example.banking.model.Account;
+import com.example.banking.security.SecurityConfig;
 import com.example.banking.service.TransferService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(TransferController.class)
-@Import({WebConfig.class, FixedClockConfig.class, TestSecurityConfig.class})
+@Import({WebConfig.class, FixedClockConfig.class, SecurityConfig.class, TestSecurityConfig.class})
 class TransferControllerTest {
 
     private static final String URL = "/api/v1/transfers";

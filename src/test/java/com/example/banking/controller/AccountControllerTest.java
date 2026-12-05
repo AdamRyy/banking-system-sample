@@ -7,6 +7,7 @@ import com.example.banking.exception.AccountNotFoundException;
 import com.example.banking.exception.InvalidSortException;
 import com.example.banking.model.Limits;
 import com.example.banking.model.TransferDirection;
+import com.example.banking.security.SecurityConfig;
 import com.example.banking.service.AccountService;
 import com.example.banking.service.TransferHistoryService;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AccountController.class)
-@Import({WebConfig.class, FixedClockConfig.class, TestSecurityConfig.class})
+@Import({WebConfig.class, FixedClockConfig.class, SecurityConfig.class, TestSecurityConfig.class})
 class AccountControllerTest {
 
     @Autowired

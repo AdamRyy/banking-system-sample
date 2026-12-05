@@ -1,9 +1,11 @@
 package com.example.banking.controller;
 
-import com.example.banking.TestJwt;
-import com.example.banking.security.JwtTokenValidator;
+import com.example.banking.JwtTestSupport;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 import java.time.Clock;
 
@@ -11,7 +13,11 @@ import java.time.Clock;
 public class TestSecurityConfig {
 
     @Bean
-    public JwtTokenValidator jwtTokenValidator(Clock clock) {
-        return JwtTokenValidator.symmetric(TestJwt.HMAC_SECRET, clock, Runnable::run);
+    public JwtDecoder jwtDecoder(Clock clock) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(JwtTestSupport.hmacKey())
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
+        decoder.setJwtValidator(JwtTestSupport.validator(clock));
+        return decoder;
     }
 }

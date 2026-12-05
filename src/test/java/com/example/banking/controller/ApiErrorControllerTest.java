@@ -1,6 +1,7 @@
 package com.example.banking.controller;
 
 import com.example.banking.config.WebConfig;
+import com.example.banking.security.SecurityConfig;
 import jakarta.servlet.RequestDispatcher;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ApiErrorController.class)
-@Import({WebConfig.class, FixedClockConfig.class, TestSecurityConfig.class})
+@Import({WebConfig.class, FixedClockConfig.class, SecurityConfig.class, TestSecurityConfig.class})
 class ApiErrorControllerTest {
 
     @Autowired
