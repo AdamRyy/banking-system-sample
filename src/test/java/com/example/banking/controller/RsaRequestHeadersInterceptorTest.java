@@ -4,6 +4,7 @@ import com.example.banking.JwtTestSupport;
 import com.example.banking.config.WebConfig;
 import com.example.banking.model.Limits;
 import com.example.banking.security.SecurityConfig;
+import com.example.banking.security.TestRsaSecurityConfig;
 import com.example.banking.service.AccountService;
 import com.example.banking.service.TransferHistoryService;
 import org.junit.jupiter.api.Test;

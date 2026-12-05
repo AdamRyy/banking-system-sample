@@ -8,6 +8,7 @@ import com.example.banking.exception.InvalidSortException;
 import com.example.banking.model.Limits;
 import com.example.banking.model.TransferDirection;
 import com.example.banking.security.SecurityConfig;
+import com.example.banking.security.TestSecurityConfig;
 import com.example.banking.service.AccountService;
 import com.example.banking.service.TransferHistoryService;
 import org.junit.jupiter.api.Test;

@@ -8,6 +8,7 @@ import com.example.banking.exception.InsufficientFundsException;
 import com.example.banking.exception.TransferLimitExceededException;
 import com.example.banking.model.Account;
 import com.example.banking.security.SecurityConfig;
+import com.example.banking.security.TestSecurityConfig;
 import com.example.banking.service.TransferService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

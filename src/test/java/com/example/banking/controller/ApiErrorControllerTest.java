@@ -2,6 +2,7 @@ package com.example.banking.controller;
 
 import com.example.banking.config.WebConfig;
 import com.example.banking.security.SecurityConfig;
+import com.example.banking.security.TestSecurityConfig;
 import jakarta.servlet.RequestDispatcher;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
