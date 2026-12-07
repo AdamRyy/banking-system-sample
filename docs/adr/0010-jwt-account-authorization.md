@@ -1,4 +1,4 @@
-# 0009. JWT authentication and account-scoped authorization
+# 0010. JWT authentication and account-scoped authorization
 
 Status: Accepted
 Date: 2026-12-05
@@ -19,7 +19,7 @@ creates avoidable security surface.
 - `exp` is mandatory. `accountId` must be a positive JSON number; strings, missing claims, zero and
   negative values are rejected.
 - The active algorithm comes from `JWT_ALGORITHM`; `.env.example` uses HS256 and there are no defaults
-  in `application.properties`.
+  in `application.yml`.
 - HS256 uses `app.security.jwt.hmac-secret` from `JWT_HMAC_SECRET` (Base64, at least 256 bits).
 - RS256 is the alternative: set `JWT_ALGORITHM=RS256` and point `JWT_RSA_PUBLIC_KEY` at a PEM resource.
   The app never reads the private key; only the dev token script uses it. RSA keys must be at least
