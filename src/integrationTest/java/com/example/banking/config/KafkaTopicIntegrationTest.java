@@ -21,10 +21,12 @@ class KafkaTopicIntegrationTest {
     private KafkaAdmin kafkaAdmin;
 
     @Test
-    void bankTransfersTopicIsCreatedWithThreePartitionsAndOneReplica() {
+    void bankTransfersTopic_applicationStarted_hasThreePartitionsAndOneReplica() {
+        // when
         TopicDescription topic = kafkaAdmin.describeTopics(KafkaConfig.BANK_TRANSFERS_TOPIC)
                 .get(KafkaConfig.BANK_TRANSFERS_TOPIC);
 
+        // then
         assertThat(topic.partitions()).hasSize(3);
         for (TopicPartitionInfo partition : topic.partitions()) {
             assertThat(partition.replicas()).hasSize(1);

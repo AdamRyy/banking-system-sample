@@ -42,15 +42,18 @@ class RsaRequestHeadersInterceptorTest {
     private TransferHistoryService transferHistoryService;
 
     @Test
-    void rsaTokenIsAccepted() throws Exception {
+    void request_validRsaToken_isAccepted() throws Exception {
+        // given
         when(accountService.getLimits(1L)).thenReturn(new Limits());
 
+        // when & then
         mockMvc.perform(withRsaHeaders(get(URL), 1))
                 .andExpect(status().isOk());
     }
 
     @Test
-    void hs256TokenIsRejectedWhenRs256IsActive() throws Exception {
+    void request_hs256TokenWhenRs256Active_returnsUnauthorized() throws Exception {
+        // when & then
         mockMvc.perform(withValidHeaders(get(URL)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
@@ -59,7 +62,8 @@ class RsaRequestHeadersInterceptorTest {
     }
 
     @Test
-    void expiredRsaTokenIsRejected() throws Exception {
+    void request_expiredRsaToken_returnsUnauthorized() throws Exception {
+        // when & then
         mockMvc.perform(get(URL)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.expiredRsaTokenFor(1))
                         .header(CORRELATION_ID_HEADER, "test-correlation-id"))

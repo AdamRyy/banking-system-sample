@@ -35,8 +35,6 @@ public class GlobalExceptionHandler {
 
     private final Clock clock;
 
-    // ---- Domain exceptions -------------------------------------------------
-
     @ExceptionHandler(AccountNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleAccountNotFound(AccountNotFoundException ex) {
         return build(ErrorCode.ACCOUNT_NOT_FOUND, ex.getMessage());
@@ -59,8 +57,6 @@ public class GlobalExceptionHandler {
         return build(ErrorCode.CONCURRENT_MODIFICATION, "Account was modified by another request, please retry");
     }
 
-    // ---- Required headers ---------------------------------------------------
-
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<ErrorResponse> handleUnauthorized(UnauthorizedException ex) {
         return ResponseEntity.status(ErrorCode.UNAUTHORIZED.getStatus())
@@ -78,8 +74,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleMissingCorrelationId(MissingCorrelationIdException ex) {
         return build(ErrorCode.MISSING_CORRELATION_ID, ex.getMessage());
     }
-
-    // ---- Request validation / parsing -------------------------------------
 
     /** Invalid @Valid @RequestBody (e.g. TransferRequest). */
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -120,8 +114,6 @@ public class GlobalExceptionHandler {
         return build(ErrorCode.MALFORMED_REQUEST, "Request body is missing or is not valid JSON");
     }
 
-    // ---- Routing ------------------------------------------------------------
-
     /** Unknown URL. Without this, the catch-all below would turn it into a 500. */
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNoResource(NoResourceFoundException ex) {
@@ -137,8 +129,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex) {
         return build(ErrorCode.UNSUPPORTED_MEDIA_TYPE, ex.getMessage());
     }
-
-    // ---- Fallback -------------------------------------------------------------
 
     /** Anything unexpected: log the details, but never leak them to the client. */
     @ExceptionHandler(Exception.class)

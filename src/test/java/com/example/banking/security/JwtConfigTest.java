@@ -43,10 +43,8 @@ class JwtConfigTest {
     @TempDir
     Path tempDir;
 
-    // ---- HS256 --------------------------------------------------------------
-
     @Test
-    void shouldAcceptValidTokenWhenHs256IsConfigured() {
+    void decode_validHs256Token_returnsJwt() {
         // given
         var decoder = hs256();
         var token = tokenFor(1);
@@ -61,7 +59,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectExpiredTokenWhenHs256IsConfigured() {
+    void decode_expiredHs256Token_isRejected() {
         // given
         var decoder = hs256();
         var token = expiredTokenFor(1);
@@ -74,7 +72,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectTokenSignedWithAnotherKeyWhenHs256IsConfigured() {
+    void decode_hs256TokenSignedWithAnotherKey_isRejected() {
         // given
         var decoder = hs256();
         var token = tokenSignedWithOtherKey(1);
@@ -87,7 +85,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectMissingAccountIdWhenHs256IsConfigured() {
+    void decode_hs256TokenWithoutAccountId_isRejected() {
         // given
         var decoder = hs256();
         var token = tokenWithoutAccountId();
@@ -100,7 +98,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectMissingExpirationWhenHs256IsConfigured() {
+    void decode_hs256TokenWithoutExpiration_isRejected() {
         // given
         var decoder = hs256();
         var token = tokenWithoutExpiration(1);
@@ -113,7 +111,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectNonPositiveOrNonNumericAccountIdWhenHs256IsConfigured() {
+    void decode_hs256TokenWithNonPositiveOrNonNumericAccountId_isRejected() {
         // given
         var decoder = hs256();
 
@@ -129,7 +127,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectRsaTokenWhenHs256IsConfigured() {
+    void decode_rsaTokenWhenHs256Configured_isRejected() {
         // given
         var decoder = hs256();
         var token = rsaTokenFor(1);
@@ -142,7 +140,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectBlankOrMalformedTokenWhenHs256IsConfigured() {
+    void decode_blankOrMalformedToken_isRejected() {
         // given
         var decoder = hs256();
 
@@ -157,10 +155,8 @@ class JwtConfigTest {
         assertThat(malformedFailure).isInstanceOf(JwtException.class);
     }
 
-    // ---- RS256 --------------------------------------------------------------
-
     @Test
-    void shouldAcceptValidTokenWhenRs256IsConfigured() throws Exception {
+    void decode_validRs256Token_returnsJwt() throws Exception {
         // given
         var publicKeyResource = writePem("public-key.pem", rsaPublicKey());
         var decoder = rs256(publicKeyResource);
@@ -175,7 +171,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectExpiredTokenWhenRs256IsConfigured() throws Exception {
+    void decode_expiredRs256Token_isRejected() throws Exception {
         // given
         var publicKeyResource = writePem("public-key.pem", rsaPublicKey());
         var decoder = rs256(publicKeyResource);
@@ -189,7 +185,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectTokenSignedWithAnotherKeyWhenRs256IsConfigured() throws Exception {
+    void decode_rs256TokenSignedWithAnotherKey_isRejected() throws Exception {
         // given
         var publicKeyResource = writePem("public-key.pem", rsaPublicKey());
         var decoder = rs256(publicKeyResource);
@@ -203,7 +199,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectHmacTokenWhenRs256IsConfigured() throws Exception {
+    void decode_hmacTokenWhenRs256Configured_isRejected() throws Exception {
         // given
         var publicKeyResource = writePem("public-key.pem", rsaPublicKey());
         var decoder = rs256(publicKeyResource);
@@ -216,10 +212,8 @@ class JwtConfigTest {
         assertThat(failure).isInstanceOf(JwtException.class);
     }
 
-    // ---- Configuration errors ----------------------------------------------
-
     @Test
-    void shouldRejectUnknownAlgorithmWhenAlgorithmIsNotSupported() {
+    void jwtDecoder_unknownAlgorithm_failsToStart() {
         // given
         var algorithm = "HS512";
 
@@ -234,7 +228,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectMissingHmacSecretWhenHs256IsConfigured() {
+    void jwtDecoder_missingHmacSecret_failsToStart() {
         // given
         var hmacSecret = "";
 
@@ -249,7 +243,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectInvalidHmacSecretWhenHs256IsConfigured() {
+    void jwtDecoder_invalidHmacSecret_failsToStart() {
         // given
         var hmacSecret = "not base64";
 
@@ -264,7 +258,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectShortHmacSecretWhenHs256IsConfigured() {
+    void jwtDecoder_shortHmacSecret_failsToStart() {
         // given
         var shortSecret = getEncoder().encodeToString(new byte[16]);
 
@@ -279,7 +273,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectMissingRsaPublicKeyWhenRs256IsConfigured() {
+    void jwtDecoder_missingRsaPublicKey_failsToStart() {
         // given
         var rsaPublicKey = "";
 
@@ -294,7 +288,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectInvalidPemWhenRsaPublicKeyIsNotValid() throws Exception {
+    void jwtDecoder_invalidRsaPublicKeyPem_failsToStart() throws Exception {
         // given
         var pem = tempDir.resolve("invalid.pem");
         writeString(pem, "not a pem");
@@ -309,7 +303,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectMissingPemWhenRsaPublicKeyFileDoesNotExist() {
+    void jwtDecoder_missingRsaPublicKeyFile_failsToStart() {
         // given
         var pem = tempDir.resolve("missing.pem");
 
@@ -323,7 +317,7 @@ class JwtConfigTest {
     }
 
     @Test
-    void shouldRejectRsaKeySmallerThan2048BitsWhenRs256IsConfigured() throws Exception {
+    void jwtDecoder_rsaKeySmallerThan2048Bits_failsToStart() throws Exception {
         // given
         var generator = getInstance("RSA");
         generator.initialize(1024);

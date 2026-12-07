@@ -24,32 +24,40 @@ class FraudDetectionConsumerTest {
     }
 
     @Test
-    void amountAboveThresholdRaisesAlert(CapturedOutput output) {
+    void on_amountAboveThreshold_logsFraudAlert(CapturedOutput output) {
+        // when
         consumer.on(event("15000.00"));
 
+        // then
         assertThat(output.getOut()).contains("[FRAUD ALERT]", "Suspicious transfer detected!", "Transfer ID: 101",
                 "Amount: 15000.00 PLN");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"10000.00", "9999.99"})
-    void amountUpToThresholdIsNotSuspicious(String amount, CapturedOutput output) {
+    void on_amountUpToThreshold_logsNoAlert(String amount, CapturedOutput output) {
+        // when
         consumer.on(event(amount));
 
+        // then
         assertThat(output.getOut()).doesNotContain("[FRAUD ALERT]");
     }
 
     @Test
-    void tombstoneIsSkipped(CapturedOutput output) {
+    void on_tombstone_skipsRecord(CapturedOutput output) {
+        // when
         consumer.on(null);
 
+        // then
         assertThat(output.getOut()).contains("Skipping malformed TransferCompletedEvent");
     }
 
     @Test
-    void eventWithoutAmountIsSkipped(CapturedOutput output) {
+    void on_eventWithoutAmount_skipsRecord(CapturedOutput output) {
+        // when
         consumer.on(new TransferCompletedEvent(101L, null, null, null, null));   // what "{}" deserializes to
 
+        // then
         assertThat(output.getOut())
                 .contains("Skipping malformed TransferCompletedEvent")
                 .doesNotContain("[FRAUD ALERT]");

@@ -24,9 +24,17 @@ Transfers change the data until the app restarts, so run manual requests against
 
 ## Conventions
 
-- **Comments:** keep Javadoc and comments short, and add them only where the code is complicated or misleading (e.g. a hidden lazy load, no `save()` because of dirty checking). Don't comment code that already explains itself.
+- **Comments:** keep Javadoc and comments short, and add them only where the code is complicated or misleading (e.g. a hidden lazy load, no `save()` because of dirty checking). Don't comment code that already explains itself. The `// given`,
+  `// when` and `// then` section markers in tests are exempt: they're required (see Test structure), even where
+  the code is obvious.
 - **Test assertions:** AssertJ (`assertThat`, `assertThatThrownBy`), not JUnit `Assertions`. Money compared with
   `isEqualTo` also checks scale (2 places); use `isEqualByComparingTo` only when the scale doesn't matter.
+- **Test structure:** split each test method body into `// given`, `// when` and `// then` sections, each marked
+  with that comment. When the action and the check are one statement (e.g. `assertThatThrownBy`, a MockMvc
+  `perform(...).andExpect(...)` chain), use a single `// when & then` comment.
+- **Test names:** `behaviour_scenario_expectedResult`, three camelCase parts separated by underscores, e.g.
+  `transfer_insufficientFunds_throwsException`, `getTransfers_unknownAccount_returnsNotFound`. The behaviour is
+  the method or endpoint under test (`on` for consumers, `jwtDecoder` for configuration that fails at startup).
 - **Database schema:** `schema.sql` holds only basic constraints: PRIMARY KEY, NOT NULL, UNIQUE, FOREIGN KEY, DEFAULT. No CHECK constraints and no native ENUM types. Business rules (lengths, ranges, allowed values) live in Java: Bean Validation on the entities (runs at flush) or domain methods. Enums are `VARCHAR` columns, mapped with `@Enumerated(EnumType.STRING)` + `@JdbcTypeCode(SqlTypes.VARCHAR)`. Index names start with `idx_`.
 
 ## Architecture

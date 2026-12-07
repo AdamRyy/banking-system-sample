@@ -9,18 +9,9 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Forwards {@link TransferCompletedEvent} to Kafka once the transfer's transaction has committed. A rollback
- * (404, 422, or a 409 at commit) discards the event, so consumers never see a transfer that didn't happen.
- * An event published outside a transaction is dropped silently, so {@code TransferService.transfer} must stay
- * {@code @Transactional}.
- * <p>
- * Keyed by source account: that account's outgoing transfers stay in order on one partition. Its incoming
- * transfers are keyed by other accounts, so there's no order across an account's incoming and outgoing events.
- * <p>
- * Known gap: the DB commit and the Kafka send aren't atomic. If the send fails after the commit (broker down,
- * {@code max.block.ms} or {@code delivery.timeout.ms} exceeded), the event is lost and only logged; if the JVM
- * dies while the record is still in the producer buffer, it's lost silently. A transactional outbox would close
- * this gap.
+ * Sends {@link TransferCompletedEvent} to Kafka only after the transfer commits, so a rollback sends nothing.
+ * An event published outside a transaction is dropped silently: {@code TransferService.transfer} must stay
+ * {@code @Transactional}. Commit and send aren't atomic (see ADR 0009).
  */
 @Slf4j
 @Component

@@ -17,7 +17,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-/** Unit test: the repository is mocked; the *IntegrationTest classes cover real database access. */
 @ExtendWith(MockitoExtension.class)
 class AccountServiceTest {
 
@@ -31,23 +30,29 @@ class AccountServiceTest {
             new Account(1L, "12345678901234567890123456", new BigDecimal("5000.00"), new Limits());
 
     @Test
-    void getAccountReturnsAccountFromRepository() {
+    void getAccount_existingAccount_returnsItFromRepository() {
+        // given
         when(accountRepository.findById(1L)).thenReturn(Optional.of(account));
 
+        // when & then
         assertThat(accountService.getAccount(1L)).isSameAs(account);
     }
 
     @Test
-    void getLimitsReturnsLimitsForExistingAccount() {
+    void getLimits_existingAccount_returnsLimits() {
+        // given
         when(accountRepository.findById(1L)).thenReturn(Optional.of(account));
 
+        // when & then
         assertThat(accountService.getLimits(1L).getLimit()).isEqualTo(new BigDecimal("10000.00"));
     }
 
     @Test
-    void getLimitsThrowsForUnknownAccount() {
+    void getLimits_unknownAccount_throwsAccountNotFound() {
+        // given
         when(accountRepository.findById(99L)).thenReturn(Optional.empty());
 
+        // when & then
         assertThatThrownBy(() -> accountService.getLimits(99L))
                 .isInstanceOf(AccountNotFoundException.class)
                 .hasMessage("Account with id 99 not found");

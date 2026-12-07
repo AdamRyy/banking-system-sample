@@ -27,41 +27,53 @@ class AccountTest {
     }
 
     @Test
-    void creditIncreasesBalanceAndLeavesLimitUntouched() {
+    void credit_anyAmount_increasesBalanceAndLeavesLimitUntouched() {
+        // given
         Account account = account("1000");
 
+        // when
         account.credit(new BigDecimal("100.50"));
 
+        // then
         assertState(account, "1100.50", "0.00");
     }
 
     @Test
-    void constructorNormalizesBalance() {
+    void constructor_unnormalizedBalance_normalizesIt() {
+        // when & then
         assertThat(account("100").getBalance()).isEqualTo(new BigDecimal("100.00"));
     }
 
     @Test
-    void debitReducesBalanceAndUsesLimit() {
+    void debit_withinBalanceAndLimit_reducesBalanceAndUsesLimit() {
+        // given
         Account account = account("5000");
 
+        // when
         account.debit(new BigDecimal("100.5"), CLOCK);
 
+        // then
         assertState(account, "4899.50", "100.50");
     }
 
     @Test
-    void debitAllowsExactBalance() {
+    void debit_exactBalance_isAllowed() {
+        // given
         Account account = account("5000");
 
+        // when
         account.debit(new BigDecimal("5000"), CLOCK);
 
+        // then
         assertState(account, "0.00", "5000.00");
     }
 
     @Test
-    void debitAboveBalanceIsRejectedAndStateUnchanged() {
+    void debit_aboveBalance_throwsAndLeavesStateUnchanged() {
+        // given
         Account account = account("500");
 
+        // when & then
         assertThatThrownBy(() -> account.debit(new BigDecimal("500.01"), CLOCK))
                 .isInstanceOf(InsufficientFundsException.class)
                 .hasMessage("Account 1 has insufficient funds: requested 500.01, available 500.00");
@@ -69,9 +81,11 @@ class AccountTest {
     }
 
     @Test
-    void debitAboveRemainingLimitIsRejectedAndStateUnchanged() {
+    void debit_aboveRemainingLimit_throwsAndLeavesStateUnchanged() {
+        // given
         Account account = account("20000");
 
+        // when & then
         assertThatThrownBy(() -> account.debit(new BigDecimal("10000.01"), CLOCK))
                 .isInstanceOf(TransferLimitExceededException.class)
                 .hasMessage("Account 1 transfer limit exceeded: requested 10000.01, remaining limit 10000.00");
@@ -79,10 +93,11 @@ class AccountTest {
     }
 
     @Test
-    void limitIsCheckedBeforeFunds() {
-        // Both rules are broken: the limit violation wins.
+    void debit_aboveLimitAndBalance_reportsLimitFirst() {
+        // given
         Account account = account("500");
 
+        // when & then
         assertThatThrownBy(() -> account.debit(new BigDecimal("10000.01"), CLOCK))
                 .isInstanceOf(TransferLimitExceededException.class);
     }

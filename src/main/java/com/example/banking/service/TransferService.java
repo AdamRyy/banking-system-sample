@@ -37,7 +37,6 @@ public class TransferService {
         source.debit(request.amount(), clock);                                 // 422 if limit or funds are short
         target.credit(request.amount());
 
-        // One history row per side, so each account sees the transfer in its own history.
         Instant now = clock.instant();
         TransferHistory outgoing =
                 source.recordTransfer(target.getAccountNumber(), request.amount(), now, TransferDirection.OUTGOING);

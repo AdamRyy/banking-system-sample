@@ -60,9 +60,11 @@ class TransferHistoryServiceTest {
     }
 
     @Test
-    void unknownAccountThrowsWithoutQueryingHistory() {
+    void getTransfers_unknownAccount_throwsWithoutQueryingHistory() {
+        // given
         when(accountRepository.existsById(99L)).thenReturn(false);
 
+        // when & then
         assertThatThrownBy(() -> transferHistoryService.getTransferHistory(99L, PageRequest.of(0, 10)))
                 .isInstanceOf(AccountNotFoundException.class);
 
@@ -71,9 +73,11 @@ class TransferHistoryServiceTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"foo", "account.balance"})
-    void disallowedSortPropertyThrows(String property) {
+    void getTransfers_disallowedSortProperty_throwsInvalidSort(String property) {
+        // given
         when(accountRepository.existsById(1L)).thenReturn(true);
 
+        // when & then
         assertThatThrownBy(() -> transferHistoryService.getTransferHistory(1L,
                 PageRequest.of(0, 10, Sort.by(property))))
                 .isInstanceOf(InvalidSortException.class)
@@ -83,12 +87,15 @@ class TransferHistoryServiceTest {
     }
 
     @Test
-    void addsIdTieBreakerInTheDirectionOfTheFirstOrder() {
+    void getTransfers_sortWithoutId_addsIdTieBreakerInFirstOrderDirection() {
+        // given
         when(accountRepository.existsById(1L)).thenReturn(true);
         when(transferHistoryRepository.findByAccountId(eq(1L), any())).thenReturn(Page.empty());
 
+        // when
         transferHistoryService.getTransferHistory(1L, PageRequest.of(2, 5, Sort.by(Sort.Direction.DESC, "timestamp")));
 
+        // then
         Pageable pageable = queriedPageable();
         assertThat(pageable.getPageNumber()).isEqualTo(2);
         assertThat(pageable.getPageSize()).isEqualTo(5);
@@ -96,17 +103,21 @@ class TransferHistoryServiceTest {
     }
 
     @Test
-    void keepsSortUnchangedWhenItAlreadyContainsId() {
+    void getTransfers_sortContainingId_keepsSortUnchanged() {
+        // given
         when(accountRepository.existsById(1L)).thenReturn(true);
         when(transferHistoryRepository.findByAccountId(eq(1L), any())).thenReturn(Page.empty());
 
+        // when
         transferHistoryService.getTransferHistory(1L, PageRequest.of(0, 5, Sort.by(Sort.Direction.ASC, "id")));
 
+        // then
         assertThat(queriedPageable().getSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "id"));
     }
 
     @Test
-    void mapsPageToDtosAndKeepsTotals() {
+    void getTransfers_existingAccount_mapsPageToDtosAndKeepsTotals() {
+        // given
         TransferHistory history = account.recordTransfer("65432109876543210987654321", new BigDecimal("100"),
                 NOW, TransferDirection.OUTGOING);
         PageRequest request = PageRequest.of(0, 1);
@@ -114,8 +125,10 @@ class TransferHistoryServiceTest {
         when(transferHistoryRepository.findByAccountId(eq(1L), any()))
                 .thenReturn(new PageImpl<>(List.of(history), request, 3));
 
+        // when
         PageResponse<TransferHistoryResponse> result = transferHistoryService.getTransferHistory(1L, request);
 
+        // then
         assertThat(result).isEqualTo(new PageResponse<>(List.of(new TransferHistoryResponse(null,
                 TransferDirection.OUTGOING, "65432109876543210987654321", new BigDecimal("100.00"), NOW)), 0, 1, 3, 3));
     }

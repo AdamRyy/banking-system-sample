@@ -40,24 +40,28 @@ class TransferRequestValidationTest {
     }
 
     @Test
-    void validRequestHasNoViolations() {
+    void validate_validRequest_hasNoViolations() {
+        // when & then
         assertThat(violatedProperties(new TransferRequest(1L, 2L, new BigDecimal("100")))).isEmpty();
     }
 
     @Test
-    void sameSourceAndTargetIsRejected() {
+    void validate_sameSourceAndTarget_isRejected() {
+        // when & then
         assertThat(violatedProperties(new TransferRequest(1L, 1L, new BigDecimal("100"))))
                 .containsExactlyInAnyOrder("differentAccounts");
     }
 
     @Test
-    void nonPositiveIdsAreRejected() {
+    void validate_nonPositiveIds_areRejected() {
+        // when & then
         assertThat(violatedProperties(new TransferRequest(0L, -3L, new BigDecimal("100"))))
                 .containsExactlyInAnyOrder("sourceId", "targetId");
     }
 
     @Test
-    void nonPositiveAmountIsRejected() {
+    void validate_nonPositiveAmount_isRejected() {
+        // when & then
         assertThat(violatedProperties(new TransferRequest(1L, 2L, BigDecimal.ZERO)))
                 .containsExactlyInAnyOrder("amount");
         assertThat(violatedProperties(new TransferRequest(1L, 2L, new BigDecimal("-0.01"))))
@@ -66,7 +70,8 @@ class TransferRequestValidationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"100.5", "100.50", "0.01", "999999999999999.99"})
-    void amountWithinDigitLimitsIsAccepted(String amount) {
+    void validate_amountWithinDigitLimits_isAccepted(String amount) {
+        // when & then
         assertThat(violatedProperties(new TransferRequest(1L, 2L, new BigDecimal(amount)))).isEmpty();
     }
 
@@ -77,13 +82,15 @@ class TransferRequestValidationTest {
             "0.001",                // 3 decimal places
             "1000000000000000.00"   // 16 integer digits
     })
-    void amountOutsideDigitLimitsIsRejected(String amount) {
+    void validate_amountOutsideDigitLimits_isRejected(String amount) {
+        // when & then
         assertThat(violatedProperties(new TransferRequest(1L, 2L, new BigDecimal(amount))))
                 .containsExactlyInAnyOrder("amount");
     }
 
     @Test
-    void nullFieldsAreRejectedWithoutSameAccountViolation() {
+    void validate_nullFields_areRejectedWithoutSameAccountViolation() {
+        // when & then
         assertThat(violatedProperties(new TransferRequest(null, null, null)))
                 .containsExactlyInAnyOrder("sourceId", "targetId", "amount");
     }

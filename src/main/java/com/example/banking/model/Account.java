@@ -48,10 +48,7 @@ public class Account {
     @Embedded
     private Limits limits;
 
-    /**
-     * Optimistic lock: every UPDATE runs "WHERE version = ?" and bumps it. If another transaction
-     * changed the row first, 0 rows match and the commit fails instead of overwriting its change.
-     */
+    /** Optimistic lock: a concurrent change fails the commit instead of being overwritten (ADR 0004). */
     @Version
     private Long version;
 
