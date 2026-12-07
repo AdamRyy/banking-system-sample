@@ -1,5 +1,6 @@
 package com.example.banking.controller;
 
+import com.example.banking.JwtTestSupport;
 import com.example.banking.KafkaTestcontainersConfiguration;
 import com.example.banking.TestcontainersConfiguration;
 import com.example.banking.config.KafkaConfig;
@@ -46,7 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * The transfers really commit, so @DirtiesContext throws this context (and its Postgres) away afterwards
  * instead of letting other tests reuse the changed balances.
  */
-@SpringBootTest
+@SpringBootTest(properties = {JwtTestSupport.HMAC_SECRET_PROPERTY, "app.security.jwt.algorithm=HS256"})
 @Import({TestcontainersConfiguration.class, KafkaTestcontainersConfiguration.class})
 @AutoConfigureMockMvc
 @DirtiesContext

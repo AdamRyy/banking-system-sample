@@ -65,6 +65,11 @@ spring:
         spring.json.value.default.type: com.example.banking.event.TransferCompletedEvent
         spring.json.use.type.headers: false
 
+# JWT settings come from .env; there are no defaults here.
 app:
   security:
-    token: token-123   # hardcoded bearer token every request must send
+    jwt:
+      algorithm: ${JWT_ALGORITHM}                 # required: HS256 or RS256
+      hmac-secret: ${JWT_HMAC_SECRET:}            # HS256: Base64, min 32 bytes
+      # RS256 public key; the private key stays in development/jwt/keys/ and is git-ignored.
+      rsa-public-key: ${JWT_RSA_PUBLIC_KEY:}

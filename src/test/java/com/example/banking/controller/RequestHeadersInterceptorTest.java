@@ -1,7 +1,10 @@
 package com.example.banking.controller;
 
+import com.example.banking.JwtTestSupport;
 import com.example.banking.config.WebConfig;
 import com.example.banking.model.Limits;
+import com.example.banking.security.SecurityConfig;
+import com.example.banking.security.TestSecurityConfig;
 import com.example.banking.service.AccountService;
 import com.example.banking.service.TransferHistoryService;
 import org.junit.jupiter.api.Test;
@@ -28,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AccountController.class)
-@Import({WebConfig.class, FixedClockConfig.class})
+@Import({WebConfig.class, FixedClockConfig.class, SecurityConfig.class, TestSecurityConfig.class})
 class RequestHeadersInterceptorTest {
 
     private static final String URL = "/api/v1/accounts/1/limits";
@@ -70,6 +73,60 @@ class RequestHeadersInterceptorTest {
                         .header(CORRELATION_ID_HEADER, CORRELATION_ID))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verify(accountService, never()).getLimits(any());
+    }
+
+    @Test
+    void expiredTokenReturns401() throws Exception {
+        mockMvc.perform(get(URL)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.expiredTokenFor(1))
+                        .header(CORRELATION_ID_HEADER, CORRELATION_ID))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verify(accountService, never()).getLimits(any());
+    }
+
+    @Test
+    void tokenSignedWithAnotherKeyReturns401() throws Exception {
+        mockMvc.perform(get(URL)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.tokenSignedWithOtherKey(1))
+                        .header(CORRELATION_ID_HEADER, CORRELATION_ID))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verify(accountService, never()).getLimits(any());
+    }
+
+    @Test
+    void tokenWithoutAccountIdReturns401() throws Exception {
+        mockMvc.perform(get(URL)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.tokenWithoutAccountId())
+                        .header(CORRELATION_ID_HEADER, CORRELATION_ID))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verify(accountService, never()).getLimits(any());
+    }
+
+    @Test
+    void tokenWithoutExpirationReturns401() throws Exception {
+        mockMvc.perform(get(URL)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.tokenWithoutExpiration(1))
+                        .header(CORRELATION_ID_HEADER, CORRELATION_ID))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verify(accountService, never()).getLimits(any());
+    }
+
+    @Test
+    void tokenForAnotherAccountReturns403() throws Exception {
+        mockMvc.perform(withValidHeaders(get(URL), 2))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"))
+                .andExpect(jsonPath("$.message").value("Token for account 2 cannot access account 1"));
 
         verify(accountService, never()).getLimits(any());
     }

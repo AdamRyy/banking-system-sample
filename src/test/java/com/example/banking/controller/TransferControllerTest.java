@@ -7,6 +7,8 @@ import com.example.banking.exception.AccountNotFoundException;
 import com.example.banking.exception.InsufficientFundsException;
 import com.example.banking.exception.TransferLimitExceededException;
 import com.example.banking.model.Account;
+import com.example.banking.security.SecurityConfig;
+import com.example.banking.security.TestSecurityConfig;
 import com.example.banking.service.TransferService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(TransferController.class)
-@Import({WebConfig.class, FixedClockConfig.class})
+@Import({WebConfig.class, FixedClockConfig.class, SecurityConfig.class, TestSecurityConfig.class})
 class TransferControllerTest {
 
     private static final String URL = "/api/v1/transfers";
@@ -64,6 +66,17 @@ class TransferControllerTest {
                 .andExpect(jsonPath("$.amount").value(100.00))
                 .andExpect(jsonPath("$.accBalance").value(4900.00))
                 .andExpect(jsonPath("$.remainingLimit").value(9900.00));
+    }
+
+    @Test
+    void rejectsTransferFromAnotherAccount() throws Exception {
+        expectError(mockMvc.perform(withValidHeaders(post(URL), 2)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
+                .andExpect(status().isForbidden()), "FORBIDDEN")
+                .andExpect(jsonPath("$.message").value("Token for account 2 cannot access account 1"));
+
+        verify(transferService, never()).transfer(any());
     }
 
     // ---- Business rule rejections ------------------------------------------

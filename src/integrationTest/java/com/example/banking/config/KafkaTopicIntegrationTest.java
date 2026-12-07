@@ -1,5 +1,6 @@
 package com.example.banking.config;
 
+import com.example.banking.JwtTestSupport;
 import com.example.banking.KafkaTestcontainersConfiguration;
 import com.example.banking.TestcontainersConfiguration;
 import org.apache.kafka.clients.admin.TopicDescription;
@@ -12,7 +13,7 @@ import org.springframework.kafka.core.KafkaAdmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
+@SpringBootTest(properties = {JwtTestSupport.HMAC_SECRET_PROPERTY, "app.security.jwt.algorithm=HS256"})
 @Import({TestcontainersConfiguration.class, KafkaTestcontainersConfiguration.class})
 class KafkaTopicIntegrationTest {
 

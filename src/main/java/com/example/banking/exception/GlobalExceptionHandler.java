@@ -69,6 +69,11 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of(ErrorCode.UNAUTHORIZED, ex.getMessage(), currentCorrelationId(), now()));
     }
 
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ErrorResponse> handleForbidden(ForbiddenException ex) {
+        return build(ErrorCode.FORBIDDEN, ex.getMessage());
+    }
+
     @ExceptionHandler(MissingCorrelationIdException.class)
     public ResponseEntity<ErrorResponse> handleMissingCorrelationId(MissingCorrelationIdException ex) {
         return build(ErrorCode.MISSING_CORRELATION_ID, ex.getMessage());
