@@ -26,7 +26,8 @@ class ApiErrorControllerTest {
     private MockMvc mockMvc;
 
     @Test
-    void containerClientErrorUsesErrorResponseFormat() throws Exception {
+    void error_containerClientError_returnsErrorResponse() throws Exception {
+        // when & then
         mockMvc.perform(get("/error")
                         .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 400)
                         .header(CORRELATION_ID_HEADER, CORRELATION_ID))
@@ -39,7 +40,8 @@ class ApiErrorControllerTest {
     }
 
     @Test
-    void containerServerErrorDoesNotLeakDetails() throws Exception {
+    void error_containerServerError_returnsResponseWithoutDetails() throws Exception {
+        // when & then
         mockMvc.perform(get("/error")
                         .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 500)
                         .requestAttr(RequestDispatcher.ERROR_MESSAGE, "db password is hunter2"))
@@ -50,7 +52,8 @@ class ApiErrorControllerTest {
     }
 
     @Test
-    void errorPathCalledDirectlyReturns404() throws Exception {
+    void error_pathCalledDirectly_returnsNotFound() throws Exception {
+        // when & then
         mockMvc.perform(get("/error"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));

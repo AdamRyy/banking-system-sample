@@ -39,11 +39,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit test of the transfer logic on in-memory accounts. Whether the changes are actually
- * committed (or rolled back) is TransferIntegrationTest's job: with a mocked repository
- * there is no transaction to test.
- */
+/** No transaction here: commit and rollback are covered by TransferIntegrationTest. */
 @ExtendWith(MockitoExtension.class)
 class TransferServiceTest {
 
@@ -91,11 +87,14 @@ class TransferServiceTest {
     }
 
     @Test
-    void successfulTransferReducesBalanceAndLimit() {
+    void transfer_validRequest_reducesSourceBalanceAndLimit() {
+        // given
         givenAccounts("5000");
 
+        // when
         TransferResponse response = transferService.transfer(request("100.5"));
 
+        // then
         assertThat(response.sourceId()).isEqualTo(1L);
         assertThat(response.targetId()).isEqualTo(2L);
         assertThat(response.amount()).isEqualTo(new BigDecimal("100.50"));
@@ -105,24 +104,30 @@ class TransferServiceTest {
     }
 
     @Test
-    void successfulTransferCreditsTargetWithoutUsingItsLimit() {
+    void transfer_validRequest_creditsTargetWithoutUsingItsLimit() {
+        // given
         givenAccounts("5000");
 
+        // when
         transferService.transfer(request("100.5"));
 
+        // then
         assertThat(target.getBalance()).isEqualTo(new BigDecimal("1100.50"));
         assertThat(target.getLimits().getRemaining()).isEqualTo(new BigDecimal("10000.00"));
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void successfulTransferRecordsOutgoingForSourceAndIncomingForTarget() {
+    void transfer_validRequest_recordsOutgoingAndIncomingHistory() {
+        // given
         givenAccounts("5000");
 
+        // when
         transferService.transfer(request("100.5"));
 
+        // then
         ArgumentCaptor<List<TransferHistory>> captor = ArgumentCaptor.forClass(List.class);
-        verify(transferHistoryRepository).saveAll(captor.capture());   // exactly once
+        verify(transferHistoryRepository).saveAll(captor.capture());
         List<TransferHistory> rows = captor.getValue();
         assertThat(rows).hasSize(2);
 
@@ -142,7 +147,8 @@ class TransferServiceTest {
     }
 
     @Test
-    void successfulTransferPublishesTransferCompletedEvent() {
+    void transfer_validRequest_publishesTransferCompletedEvent() {
+        // given
         givenAccounts("5000");
         // Stand in for the IDENTITY insert, which sets the ids during saveAll.
         when(transferHistoryRepository.saveAll(any())).thenAnswer(invocation -> {
@@ -153,10 +159,12 @@ class TransferServiceTest {
             return rows;
         });
 
+        // when
         transferService.transfer(request("100.5"));
 
+        // then
         ArgumentCaptor<TransferCompletedEvent> captor = ArgumentCaptor.forClass(TransferCompletedEvent.class);
-        verify(eventPublisher).publishEvent(captor.capture());   // exactly once
+        verify(eventPublisher).publishEvent(captor.capture());
         TransferCompletedEvent event = captor.getValue();
         assertThat(event.transferId()).isEqualTo(41L);   // the OUTGOING row's id
         assertThat(event.sourceAccountNumber()).isEqualTo(source.getAccountNumber());
@@ -166,9 +174,11 @@ class TransferServiceTest {
     }
 
     @Test
-    void amountAboveRemainingLimitIsRejectedAndStateUnchanged() {
+    void transfer_amountAboveRemainingLimit_throwsAndLeavesStateUnchanged() {
+        // given
         givenAccounts("5000");
 
+        // when & then
         assertThatThrownBy(() -> transferService.transfer(request("10000.01")))
                 .isInstanceOf(TransferLimitExceededException.class);
 
@@ -178,9 +188,11 @@ class TransferServiceTest {
     }
 
     @Test
-    void amountAboveBalanceIsRejectedAndStateUnchanged() {
+    void transfer_amountAboveBalance_throwsAndLeavesStateUnchanged() {
+        // given
         givenAccounts("500");
 
+        // when & then
         assertThatThrownBy(() -> transferService.transfer(request("600")))   // formatted as 600.00 in the message
                 .isInstanceOf(InsufficientFundsException.class)
                 .hasMessage("Account 1 has insufficient funds: requested 600.00, available 500.00");
@@ -190,20 +202,24 @@ class TransferServiceTest {
     }
 
     @Test
-    void unknownSourceAccountIsRejected() {
+    void transfer_unknownSourceAccount_throwsAccountNotFound() {
+        // given
         when(accountRepository.findById(3L)).thenReturn(Optional.empty());
 
+        // when & then
         assertThatThrownBy(() -> transferService.transfer(new TransferRequest(3L, 1L, new BigDecimal("10"))))
                 .isInstanceOf(AccountNotFoundException.class);
         verifyNoInteractions(transferHistoryRepository, eventPublisher);
     }
 
     @Test
-    void unknownTargetAccountIsRejectedBeforeSourceIsDebited() {
+    void transfer_unknownTargetAccount_throwsBeforeSourceIsDebited() {
+        // given
         source = new Account(1L, "12345678901234567890123456", new BigDecimal("5000"), new Limits());
         when(accountRepository.findById(1L)).thenReturn(Optional.of(source));
         when(accountRepository.findById(3L)).thenReturn(Optional.empty());
 
+        // when & then
         assertThatThrownBy(() -> transferService.transfer(new TransferRequest(1L, 3L, new BigDecimal("10"))))
                 .isInstanceOf(AccountNotFoundException.class)
                 .hasMessage("Account with id 3 not found");
@@ -212,13 +228,18 @@ class TransferServiceTest {
     }
 
     @Test
-    void consecutiveTransfersAccumulateAgainstLimit() {
+    void transfer_consecutiveTransfers_accumulateAgainstLimit() {
+        // given
         givenAccounts("20000");
 
+        // when
         transferService.transfer(request("3000"));
         transferService.transfer(request("3000"));
+
+        // then
         assertSource("14000.00", "4000.00");
 
+        // when & then
         assertThatThrownBy(() -> transferService.transfer(request("5000")))
                 .isInstanceOf(TransferLimitExceededException.class);
         assertSource("14000.00", "4000.00");
@@ -227,15 +248,18 @@ class TransferServiceTest {
     }
 
     @Test
-    void limitUsedYesterdayIsAvailableAgainToday() {
+    void transfer_limitUsedYesterday_isAvailableAgainToday() {
+        // given
         givenAccounts("20000");
         TransferService yesterday = new TransferService(new AccountService(accountRepository),
                 transferHistoryRepository, Clock.fixed(NOW.minus(1, ChronoUnit.DAYS), ZoneOffset.UTC), eventPublisher);
         yesterday.transfer(request("9000"));
         assertSource("11000.00", "1000.00");
 
+        // when
         TransferResponse response = transferService.transfer(request("5000"));
 
+        // then
         assertThat(response.remainingLimit()).isEqualTo(new BigDecimal("5000.00"));
         assertSource("6000.00", "5000.00");
     }

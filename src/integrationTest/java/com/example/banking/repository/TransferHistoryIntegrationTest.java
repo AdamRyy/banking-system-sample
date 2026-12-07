@@ -23,7 +23,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-/** Runs against Testcontainers Postgres built from schema.sql + data.sql; each test rolls back. */
 @DataJpaTest
 @Import(TestcontainersConfiguration.class)
 class TransferHistoryIntegrationTest {
@@ -42,12 +41,15 @@ class TransferHistoryIntegrationTest {
     private EntityManager entityManager;
 
     @Test
-    void transferHistoryIsSavedWithItsAccount() {
+    void save_withAccount_persistsAccountReference() {
+        // given
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
 
+        // when
         Long id = historyRepository.saveAndFlush(source.recordTransfer(SECOND, new BigDecimal("100.5"), NOW, TransferDirection.OUTGOING)).getId();
         entityManager.clear(); // force a real read from the database, not the persistence context
 
+        // then
         TransferHistory loaded = historyRepository.findById(id).orElseThrow();
         assertThat(loaded.getAccount().getAccountNumber()).isEqualTo(FIRST);
         assertThat(loaded.getCounterpartyAccountNumber()).isEqualTo(SECOND);
@@ -57,7 +59,8 @@ class TransferHistoryIntegrationTest {
     }
 
     @Test
-    void findByAccountIdPagesOnlyThatAccountsRowsInTheRequestedOrder() {
+    void findByAccountId_rowsOfSeveralAccounts_returnsOnlyThatAccountsRowsInRequestedOrder() {
+        // given
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         Account target = accountRepository.findByAccountNumber(SECOND).orElseThrow();
         historyRepository.saveAll(List.of(
@@ -68,11 +71,13 @@ class TransferHistoryIntegrationTest {
         historyRepository.flush();
         entityManager.clear();
 
+        // when
         Page<TransferHistory> first = historyRepository.findByAccountId(source.getId(),
                 PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "timestamp")));
         Page<TransferHistory> second = historyRepository.findByAccountId(source.getId(),
                 PageRequest.of(1, 2, Sort.by(Sort.Direction.DESC, "timestamp")));
 
+        // then
         assertThat(first.getTotalElements()).isEqualTo(3);
         assertThat(first.getTotalPages()).isEqualTo(2);
         assertThat(first.getContent()).extracting(TransferHistory::getAmount)
@@ -83,11 +88,13 @@ class TransferHistoryIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "-0.01"})
-    void transferAmountMustBePositive(String amount) {
+    void save_nonPositiveAmount_isRejected(String amount) {
+        // given
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         TransferHistory history = source.recordTransfer(SECOND, new BigDecimal(amount),
                 NOW, TransferDirection.OUTGOING);
 
+        // when & then
         assertThatExceptionOfType(ConstraintViolationException.class)
                 .isThrownBy(() -> historyRepository.saveAndFlush(history))
                 .satisfies(ex -> assertThat(ex.getConstraintViolations())

@@ -17,27 +17,33 @@ class NotificationConsumerTest {
     private final NotificationConsumer consumer = new NotificationConsumer();
 
     @Test
-    void logsNotificationForEveryTransfer(CapturedOutput output) {
+    void on_transferEvent_logsNotification(CapturedOutput output) {
+        // when
         consumer.on(new TransferCompletedEvent(101L, "12345678901234567890123456",
                 "65432109876543210987654321", new BigDecimal("1500.00"), Instant.parse("2026-11-20T10:00:00Z")));
 
+        // then
         assertThat(output.getOut()).contains("[NOTIFICATION]", "Transfer 101 completed.", "SMS sent to customer.",
                 "Amount: 1500.00 PLN");
     }
 
     @Test
-    void tombstoneIsSkipped(CapturedOutput output) {
+    void on_tombstone_skipsRecord(CapturedOutput output) {
+        // when
         consumer.on(null);
 
+        // then
         assertThat(output.getOut())
                 .contains("Skipping malformed TransferCompletedEvent")
                 .doesNotContain("[NOTIFICATION]");
     }
 
     @Test
-    void eventWithoutAmountIsSkipped(CapturedOutput output) {
+    void on_eventWithoutAmount_skipsRecord(CapturedOutput output) {
+        // when
         consumer.on(new TransferCompletedEvent(101L, null, null, null, null));   // what "{}" deserializes to
 
+        // then
         assertThat(output.getOut())
                 .contains("Skipping malformed TransferCompletedEvent")
                 .doesNotContain("[NOTIFICATION]");

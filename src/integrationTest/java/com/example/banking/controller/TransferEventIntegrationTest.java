@@ -137,12 +137,13 @@ class TransferEventIntegrationTest {
     }
 
     @Test
-    void committedTransferPublishesEventKeyedBySourceAccount(CapturedOutput output) throws Exception {
+    void transfer_committed_publishesEventKeyedBySourceAccount(CapturedOutput output) throws Exception {
+        // when
         transfer("250.00", 201);
 
+        // then
         ConsumerRecord<String, TransferCompletedEvent> record =
                 KafkaTestUtils.getSingleRecord(consumer, KafkaConfig.BANK_TRANSFERS_TOPIC, Duration.ofSeconds(10));
-
         assertThat(record.key()).isEqualTo(SOURCE_ACCOUNT);
         TransferCompletedEvent event = record.value();
         // Other tests in this context commit too, so match the row by amount. Its id is the transferId.
@@ -163,9 +164,11 @@ class TransferEventIntegrationTest {
     }
 
     @Test
-    void largeTransferRaisesFraudAlert(CapturedOutput output) throws Exception {
+    void transfer_amountAboveFraudThreshold_raisesFraudAlert(CapturedOutput output) throws Exception {
+        // when
         transfer("15000.00", 201);
 
+        // then
         TransferCompletedEvent event = KafkaTestUtils.getSingleRecord(consumer, KafkaConfig.BANK_TRANSFERS_TOPIC,
                 Duration.ofSeconds(10)).value();
         // The whole block, because the notification logs the same "Amount: ..." line.
@@ -175,9 +178,11 @@ class TransferEventIntegrationTest {
     }
 
     @Test
-    void rejectedTransferPublishesNothing() throws Exception {
+    void transfer_rejected_publishesNothing() throws Exception {
+        // when
         transfer("999999.00", 422);   // more than the balance: rolled back
 
+        // then
         assertThat(KafkaTestUtils.getRecords(consumer, Duration.ofSeconds(3))).isEmpty();
     }
 }

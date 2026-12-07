@@ -27,35 +27,42 @@ class TransferEventPublisherTest {
     private TransferEventPublisher publisher;
 
     @Test
-    void sendsEventToBankTransfersKeyedBySourceAccountNumber() {
+    void on_transferCompleted_sendsToBankTransfersKeyedBySourceAccountNumber() {
+        // given
         TransferCompletedEvent event = new TransferCompletedEvent(7L, "12345678901234567890123456",
                 "65432109876543210987654321", new BigDecimal("100.50"), Instant.parse("2026-11-12T10:15:30Z"));
         CompletableFuture<SendResult<String, TransferCompletedEvent>> sent = CompletableFuture.completedFuture(null);
         when(kafkaTemplate.send("bank-transfers", "12345678901234567890123456", event)).thenReturn(sent);
 
+        // when
         publisher.on(event);
 
+        // then
         verify(kafkaTemplate).send("bank-transfers", "12345678901234567890123456", event);
     }
 
     @Test
-    void failedSendDoesNotThrow() {
+    void on_sendFailsAsynchronously_doesNotThrow() {
+        // given
         TransferCompletedEvent event = new TransferCompletedEvent(7L, "12345678901234567890123456",
                 "65432109876543210987654321", new BigDecimal("100.50"), Instant.parse("2026-11-12T10:15:30Z"));
         when(kafkaTemplate.send("bank-transfers", event.sourceAccountNumber(), event))
                 .thenReturn(CompletableFuture.failedFuture(new RuntimeException("broker down")));
 
+        // when & then
         publisher.on(event);   // only logs: the transfer is already committed
     }
 
     /** The path a stopped broker takes: send() itself throws after max.block.ms. */
     @Test
-    void sendThrowingSynchronouslyDoesNotThrow() {
+    void on_sendThrowsSynchronously_doesNotThrow() {
+        // given
         TransferCompletedEvent event = new TransferCompletedEvent(7L, "12345678901234567890123456",
                 "65432109876543210987654321", new BigDecimal("100.50"), Instant.parse("2026-11-12T10:15:30Z"));
         when(kafkaTemplate.send("bank-transfers", event.sourceAccountNumber(), event))
                 .thenThrow(new KafkaException("Topic bank-transfers not present in metadata"));
 
+        // when & then
         assertThatNoException().isThrownBy(() -> publisher.on(event));
     }
 }

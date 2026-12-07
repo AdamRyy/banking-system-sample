@@ -63,12 +63,14 @@ class AccountControllerTest {
     }
 
     @Test
-    void returnsTransferHistoryPage() throws Exception {
+    void getTransfers_existingAccount_returnsHistoryPage() throws Exception {
+        // given
         TransferHistoryResponse outgoing = new TransferHistoryResponse(10L, TransferDirection.OUTGOING,
                 "65432109876543210987654321", new BigDecimal("100.00"), Instant.parse("2026-11-12T10:15:30Z"));
         when(transferHistoryService.getTransferHistory(eq(1L), any()))
                 .thenReturn(new PageResponse<>(List.of(outgoing), 0, 10, 11, 2));
 
+        // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?page=0&size=10")))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -85,7 +87,8 @@ class AccountControllerTest {
     }
 
     @Test
-    void passesPageSizeAndSortFromQueryToService() throws Exception {
+    void getTransfers_pageSizeAndSortInQuery_passesThemToService() throws Exception {
+        // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?page=1&size=5&sort=amount,asc")))
                 .andExpect(status().isOk());
 
@@ -96,7 +99,8 @@ class AccountControllerTest {
     }
 
     @Test
-    void usesNewestFirstPageOfTwentyByDefault() throws Exception {
+    void getTransfers_noQueryParameters_usesNewestFirstPageOfTwenty() throws Exception {
+        // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers")))
                 .andExpect(status().isOk());
 
@@ -107,7 +111,8 @@ class AccountControllerTest {
     }
 
     @Test
-    void acceptsMaximumPageSize() throws Exception {
+    void getTransfers_maximumPageSize_returnsOk() throws Exception {
+        // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?size=100")))
                 .andExpect(status().isOk());
 
@@ -119,7 +124,8 @@ class AccountControllerTest {
             "size=101 | size: must be less than or equal to 100",
             "size=0   | size: must be greater than or equal to 1",
             "page=-1  | page: must be greater than or equal to 0"})
-    void rejectsOutOfRangePageParameters(String query, String message) throws Exception {
+    void getTransfers_outOfRangePageParameters_returnsBadRequest(String query, String message) throws Exception {
+        // when & then
         expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?" + query)))
                 .andExpect(status().isBadRequest()), "VALIDATION_FAILED")
                 .andExpect(jsonPath("$.message").value(message));
@@ -128,22 +134,26 @@ class AccountControllerTest {
     }
 
     @Test
-    void rejectsNonNumericPageSize() throws Exception {
+    void getTransfers_nonNumericPageSize_returnsBadRequest() throws Exception {
+        // when & then
         expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?size=abc")))
                 .andExpect(status().isBadRequest()), "INVALID_PARAMETER")
                 .andExpect(jsonPath("$.message").value("size: invalid value 'abc'"));
     }
 
     @Test
-    void transfersOfUnknownAccountReturnNotFound() throws Exception {
+    void getTransfers_unknownAccount_returnsNotFound() throws Exception {
+        // given
         when(transferHistoryService.getTransferHistory(eq(99L), any())).thenThrow(new AccountNotFoundException(99L));
 
+        // when & then
         expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/99/transfers"), 99))
                 .andExpect(status().isNotFound()), "ACCOUNT_NOT_FOUND");
     }
 
     @Test
-    void rejectsAccountIdThatDoesNotMatchToken() throws Exception {
+    void getLimits_accountIdNotMatchingToken_returnsForbidden() throws Exception {
+        // when & then
         expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/2/limits"), 1))
                 .andExpect(status().isForbidden()), "FORBIDDEN")
                 .andExpect(jsonPath("$.message").value("Token for account 1 cannot access account 2"));
@@ -152,10 +162,12 @@ class AccountControllerTest {
     }
 
     @Test
-    void unknownSortPropertyReturnsBadRequest() throws Exception {
+    void getTransfers_unknownSortProperty_returnsBadRequest() throws Exception {
+        // given
         when(transferHistoryService.getTransferHistory(eq(1L), any()))
                 .thenThrow(new InvalidSortException("foo", List.of("amount", "id")));
 
+        // when & then
         expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?sort=foo")))
                 .andExpect(status().isBadRequest()), "INVALID_PARAMETER")
                 .andExpect(jsonPath("$.message").value("sort: unknown property 'foo' (allowed: amount, id)"));
@@ -163,7 +175,8 @@ class AccountControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "-5"})
-    void transfersRejectNonPositiveAccountId(String accountId) throws Exception {
+    void getTransfers_nonPositiveAccountId_returnsBadRequest(String accountId) throws Exception {
+        // when & then
         expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/{id}/transfers", accountId)))
                 .andExpect(status().isBadRequest()), "VALIDATION_FAILED");
 
@@ -180,9 +193,11 @@ class AccountControllerTest {
     }
 
     @Test
-    void returnsLimitsForExistingAccount() throws Exception {
+    void getLimits_existingAccount_returnsLimits() throws Exception {
+        // given
         when(accountService.getLimits(1L)).thenReturn(new Limits());
 
+        // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/limits")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.limit").value(10000.00))
@@ -191,23 +206,27 @@ class AccountControllerTest {
     }
 
     @Test
-    void returnsNotFoundForUnknownAccount() throws Exception {
+    void getLimits_unknownAccount_returnsNotFound() throws Exception {
+        // given
         when(accountService.getLimits(2L)).thenThrow(new AccountNotFoundException(2L));
 
+        // when & then
         expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/2/limits"), 2))
                 .andExpect(status().isNotFound()), "ACCOUNT_NOT_FOUND")
                 .andExpect(jsonPath("$.message").value("Account with id 2 not found"));
     }
 
     @Test
-    void endpointIsNotAvailableWithoutBasePrefix() throws Exception {
+    void getLimits_pathWithoutBasePrefix_returnsNotFound() throws Exception {
+        // when & then
         expectError(mockMvc.perform(withValidHeaders(get("/accounts/1/limits")))
                 .andExpect(status().isNotFound()), "NOT_FOUND");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "-5"})
-    void returnsBadRequestForNonPositiveAccountId(String accountId) throws Exception {
+    void getLimits_nonPositiveAccountId_returnsBadRequest(String accountId) throws Exception {
+        // when & then
         expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/{id}/limits", accountId)))
                 .andExpect(status().isBadRequest()), "VALIDATION_FAILED")
                 .andExpect(jsonPath("$.message").value("accountId: must be greater than 0"));
@@ -216,25 +235,30 @@ class AccountControllerTest {
     }
 
     @Test
-    void returnsBadRequestForNonNumericAccountId() throws Exception {
+    void getLimits_nonNumericAccountId_returnsBadRequest() throws Exception {
+        // when & then
         expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/abc/limits")))
                 .andExpect(status().isBadRequest()), "INVALID_PARAMETER")
                 .andExpect(jsonPath("$.message").value("accountId: invalid value 'abc'"));
     }
 
     @Test
-    void springClientErrorWithoutDedicatedHandlerKeepsItsStatusAndStaysJson() throws Exception {
+    void getLimits_springClientErrorWithoutDedicatedHandler_keepsStatusAndReturnsJson() throws Exception {
+        // given
         when(accountService.getLimits(1L)).thenReturn(new Limits());
 
+        // when & then
         expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/limits")).accept(MediaType.APPLICATION_XML))
                 .andExpect(status().isNotAcceptable())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON)), "NOT_ACCEPTABLE");
     }
 
     @Test
-    void returnsInternalErrorWithoutLeakingDetails() throws Exception {
+    void getLimits_unexpectedException_returnsInternalErrorWithoutDetails() throws Exception {
+        // given
         when(accountService.getLimits(1L)).thenThrow(new IllegalStateException("db password is hunter2"));
 
+        // when & then
         expectError(mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/limits")))
                 .andExpect(status().isInternalServerError()), "INTERNAL_ERROR")
                 .andExpect(jsonPath("$.message").value("An unexpected error occurred"));

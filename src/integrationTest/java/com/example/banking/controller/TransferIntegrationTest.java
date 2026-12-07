@@ -32,11 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Full stack against the seed data in Testcontainers Postgres: real interceptor, services, repositories.
- * MockMvc runs on the test thread, so @Transactional rolls every test back and the shared
- * database stays as data.sql left it.
- */
+/** MockMvc runs on the test thread, so @Transactional also rolls back the request's changes. */
 @SpringBootTest(properties = {JwtTestSupport.HMAC_SECRET_PROPERTY, "app.security.jwt.algorithm=HS256"})
 @Import({TestcontainersConfiguration.class, KafkaTestcontainersConfiguration.class})
 @AutoConfigureMockMvc
@@ -76,7 +72,8 @@ class TransferIntegrationTest {
     }
 
     @Test
-    void transferMovesMoneyBetweenSeedAccounts() throws Exception {
+    void transfer_validRequest_movesMoneyBetweenSeedAccounts() throws Exception {
+        // when & then
         transfer(1, 2, "100")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.accBalance").value(49900.00))
@@ -111,12 +108,14 @@ class TransferIntegrationTest {
     }
 
     @Test
-    void transferHistoryIsPagedPerAccount() throws Exception {
+    void getTransfers_transfersBetweenTwoAccounts_returnsPagePerAccount() throws Exception {
+        // given
         transfer(1, 2, "100").andExpect(status().isCreated());
         transfer(1, 2, "50").andExpect(status().isCreated());
         entityManager.flush();
         entityManager.clear();
 
+        // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?page=0&size=1&sort=amount,desc")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
@@ -136,14 +135,16 @@ class TransferIntegrationTest {
     }
 
     @Test
-    void transferHistoryOfUnknownAccountIsNotFound() throws Exception {
+    void getTransfers_unknownAccount_returnsNotFound() throws Exception {
+        // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/99/transfers"), 99))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_FOUND"));
     }
 
     @Test
-    void tokenCannotAccessAnotherAccount() throws Exception {
+    void accountEndpoints_tokenForAnotherAccount_returnForbidden() throws Exception {
+        // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/2/limits"), 1))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"))
@@ -157,7 +158,8 @@ class TransferIntegrationTest {
     }
 
     @Test
-    void transferHistoryRejectsSortThroughTheAccountRelation() throws Exception {
+    void getTransfers_sortThroughAccountRelation_returnsBadRequest() throws Exception {
+        // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?sort=account.balance,desc")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"));
@@ -165,7 +167,8 @@ class TransferIntegrationTest {
 
     /** Guards against N+1: the lazy account must never be loaded while mapping rows to DTOs. */
     @Test
-    void transferHistoryPageRunsAFixedNumberOfQueries() throws Exception {
+    void getTransfers_anyPage_runsFixedNumberOfQueries() throws Exception {
+        // given
         for (int i = 0; i < 3; i++) {
             transfer(1, 2, "10").andExpect(status().isCreated());
         }
@@ -174,6 +177,7 @@ class TransferIntegrationTest {
         Statistics stats = entityManager.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
         stats.clear();
 
+        // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?size=2")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2));
@@ -183,7 +187,8 @@ class TransferIntegrationTest {
     }
 
     @Test
-    void unknownTargetIsRejectedAndSourceUnchanged() throws Exception {
+    void transfer_unknownTarget_returnsNotFoundAndLeavesSourceUnchanged() throws Exception {
+        // when & then
         transfer(1, 99, "100")
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_FOUND"));
@@ -193,7 +198,8 @@ class TransferIntegrationTest {
     }
 
     @Test
-    void insufficientFundsLeavesBothAccountsUnchanged() throws Exception {
+    void transfer_insufficientFunds_leavesBothAccountsUnchanged() throws Exception {
+        // when & then
         transfer(2, 1, "1000.01")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INSUFFICIENT_FUNDS"));
