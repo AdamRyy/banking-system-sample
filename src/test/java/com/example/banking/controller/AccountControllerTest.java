@@ -243,7 +243,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getLimits_springClientErrorWithoutDedicatedHandler_keepsStatusAndReturnsJson() throws Exception {
+    void getLimits_xmlAcceptHeader_returnsNotAcceptableAsJson() throws Exception {
         // given
         when(accountService.getLimits(1L)).thenReturn(new Limits());
 

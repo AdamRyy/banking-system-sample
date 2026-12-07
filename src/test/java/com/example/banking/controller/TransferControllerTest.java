@@ -54,7 +54,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void createTransfer_validRequest_returnsCreated() throws Exception {
+    void create_validRequest_returnsCreated() throws Exception {
         // given
         when(transferService.transfer(any(TransferRequest.class)))
                 .thenReturn(new TransferResponse(1L, 2L, new BigDecimal("100.00"),
@@ -71,7 +71,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void createTransfer_sourceNotMatchingToken_returnsForbidden() throws Exception {
+    void create_sourceNotMatchingToken_returnsForbidden() throws Exception {
         // when & then
         expectError(mockMvc.perform(withValidHeaders(post(URL), 2)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -83,7 +83,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void createTransfer_limitExceeded_returnsUnprocessableContent() throws Exception {
+    void create_limitExceeded_returnsUnprocessableContent() throws Exception {
         // given
         TransferLimitExceededException ex =
                 new TransferLimitExceededException(1L, new BigDecimal("100.00"), new BigDecimal("50.00"));
@@ -95,7 +95,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void createTransfer_insufficientFunds_returnsUnprocessableContent() throws Exception {
+    void create_insufficientFunds_returnsUnprocessableContent() throws Exception {
         // given
         InsufficientFundsException ex =
                 new InsufficientFundsException(1L, new BigDecimal("100.00"), new BigDecimal("50.00"));
@@ -107,7 +107,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void createTransfer_concurrentModification_returnsConflict() throws Exception {
+    void create_concurrentModification_returnsConflict() throws Exception {
         // given
         when(transferService.transfer(any(TransferRequest.class)))
                 .thenThrow(new ObjectOptimisticLockingFailureException(Account.class, 1L));
@@ -118,7 +118,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void createTransfer_unknownSourceAccount_returnsNotFound() throws Exception {
+    void create_unknownSourceAccount_returnsNotFound() throws Exception {
         // given
         when(transferService.transfer(any(TransferRequest.class))).thenThrow(new AccountNotFoundException(1L));
 
@@ -137,7 +137,7 @@ class TransferControllerTest {
             "{\"sourceId\":1,\"targetId\":2,\"amount\":100.555}", // more than 2 decimal places
             "{\"sourceId\":1,\"targetId\":2}"                     // missing amount
     })
-    void createTransfer_invalidRequest_returnsBadRequest(String body) throws Exception {
+    void create_invalidRequest_returnsBadRequest(String body) throws Exception {
         // when & then
         expectError(postJson(body).andExpect(status().isBadRequest()), "VALIDATION_FAILED");
 
@@ -145,7 +145,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void createTransfer_invalidField_messageNamesTheBrokenRule() throws Exception {
+    void create_invalidField_messageNamesTheBrokenRule() throws Exception {
         // when & then
         expectError(postJson("{\"sourceId\":1,\"targetId\":1,\"amount\":100}")
                 .andExpect(status().isBadRequest()), "VALIDATION_FAILED")
@@ -153,7 +153,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void createTransfer_severalInvalidFields_messageListsThemSortedByName() throws Exception {
+    void create_severalInvalidFields_messageListsThemSortedByName() throws Exception {
         // when & then
         expectError(postJson("{\"sourceId\":0,\"targetId\":2,\"amount\":0}")
                 .andExpect(status().isBadRequest()), "VALIDATION_FAILED")
@@ -161,7 +161,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void createTransfer_nonEnglishClientLocale_messageStaysEnglish() throws Exception {
+    void create_nonEnglishClientLocale_messageStaysEnglish() throws Exception {
         // when & then
         // spring.web.locale-resolver=fixed: Accept-Language must not switch Bean Validation's language.
         expectError(mockMvc.perform(withValidHeaders(post(URL))
@@ -173,7 +173,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void createTransfer_amountOutsideDigitLimits_messageExplainsLimits() throws Exception {
+    void create_amountOutsideDigitLimits_messageExplainsLimits() throws Exception {
         // when & then
         expectError(postJson("{\"sourceId\":1,\"targetId\":2,\"amount\":100.555}")
                 .andExpect(status().isBadRequest()), "VALIDATION_FAILED")
@@ -182,7 +182,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void createTransfer_malformedJson_returnsBadRequest() throws Exception {
+    void create_malformedJson_returnsBadRequest() throws Exception {
         // when & then
         expectError(postJson("{\"sourceId\":1,\"targetId\":").andExpect(status().isBadRequest()), "MALFORMED_REQUEST");
 
@@ -196,7 +196,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void createTransfer_nonJsonContentType_returnsUnsupportedMediaType() throws Exception {
+    void create_nonJsonContentType_returnsUnsupportedMediaType() throws Exception {
         // when & then
         expectError(mockMvc.perform(withValidHeaders(post(URL)).contentType(MediaType.TEXT_PLAIN).content("hello"))
                 .andExpect(status().isUnsupportedMediaType()), "UNSUPPORTED_MEDIA_TYPE");

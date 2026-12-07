@@ -29,33 +29,20 @@ import static org.springframework.util.StringUtils.hasText;
 public class JwtConfig {
 
     @Bean
-    public JwtDecoder jwtDecoder(
-            @Value("${app.security.jwt.algorithm}") String algorithm,
-            @Value("${app.security.jwt.hmac-secret:}") String hmacSecret,
-            @Value("${app.security.jwt.rsa-public-key:}") String rsaPublicKey,
-            Clock clock,
-            ResourceLoader resourceLoader) {
+    public JwtDecoder jwtDecoder(@Value("${app.security.jwt.algorithm}") String algorithm, @Value("${app.security.jwt.hmac-secret:}") String hmacSecret, @Value("${app.security.jwt.rsa-public-key:}") String rsaPublicKey, Clock clock, ResourceLoader resourceLoader) {
 
         return switch (normalizeAlgorithm(algorithm)) {
             case "HS256" -> {
                 if (!hasText(hmacSecret)) {
                     throw new IllegalStateException("JWT_HMAC_SECRET is required for HS256");
                 }
-                yield withValidator(
-                        withSecretKey(hmacKey(hmacSecret))
-                                .macAlgorithm(HS256)
-                                .build(),
-                        clock);
+                yield withValidator(withSecretKey(hmacKey(hmacSecret)).macAlgorithm(HS256).build(), clock);
             }
             case "RS256" -> {
                 if (!hasText(rsaPublicKey)) {
                     throw new IllegalStateException("JWT_RSA_PUBLIC_KEY is required for RS256");
                 }
-                yield withValidator(
-                        withPublicKey(loadRsaPublicKey(resourceLoader.getResource(rsaPublicKey)))
-                                .signatureAlgorithm(RS256)
-                                .build(),
-                        clock);
+                yield withValidator(withPublicKey(loadRsaPublicKey(resourceLoader.getResource(rsaPublicKey))).signatureAlgorithm(RS256).build(), clock);
             }
             default -> throw new IllegalStateException("Unsupported JWT algorithm: " + algorithm);
         };
@@ -99,8 +86,7 @@ public class JwtConfig {
         timestamp.setClock(clock);
         timestamp.setAllowEmptyExpiryClaim(false);
 
-        OAuth2TokenValidator<Jwt> accountId = new JwtClaimValidator<Object>("accountId",
-                value -> value instanceof Number number && number.longValue() > 0);
+        OAuth2TokenValidator<Jwt> accountId = new JwtClaimValidator<Object>("accountId", value -> value instanceof Number number && number.longValue() > 0);
 
         decoder.setJwtValidator(createDefaultWithValidators(timestamp, accountId));
         return decoder;

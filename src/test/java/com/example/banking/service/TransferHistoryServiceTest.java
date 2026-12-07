@@ -60,7 +60,7 @@ class TransferHistoryServiceTest {
     }
 
     @Test
-    void getTransfers_unknownAccount_throwsWithoutQueryingHistory() {
+    void getTransferHistory_unknownAccount_throwsWithoutQueryingHistory() {
         // given
         when(accountRepository.existsById(99L)).thenReturn(false);
 
@@ -73,7 +73,7 @@ class TransferHistoryServiceTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"foo", "account.balance"})
-    void getTransfers_disallowedSortProperty_throwsInvalidSort(String property) {
+    void getTransferHistory_disallowedSortProperty_throwsInvalidSort(String property) {
         // given
         when(accountRepository.existsById(1L)).thenReturn(true);
 
@@ -87,7 +87,7 @@ class TransferHistoryServiceTest {
     }
 
     @Test
-    void getTransfers_sortWithoutId_addsIdTieBreakerInFirstOrderDirection() {
+    void getTransferHistory_sortWithoutId_addsIdTieBreakerInFirstOrderDirection() {
         // given
         when(accountRepository.existsById(1L)).thenReturn(true);
         when(transferHistoryRepository.findByAccountId(eq(1L), any())).thenReturn(Page.empty());
@@ -103,7 +103,7 @@ class TransferHistoryServiceTest {
     }
 
     @Test
-    void getTransfers_sortContainingId_keepsSortUnchanged() {
+    void getTransferHistory_sortContainingId_keepsSortUnchanged() {
         // given
         when(accountRepository.existsById(1L)).thenReturn(true);
         when(transferHistoryRepository.findByAccountId(eq(1L), any())).thenReturn(Page.empty());
@@ -116,7 +116,7 @@ class TransferHistoryServiceTest {
     }
 
     @Test
-    void getTransfers_existingAccount_mapsPageToDtosAndKeepsTotals() {
+    void getTransferHistory_existingAccount_mapsPageToDtosAndKeepsTotals() {
         // given
         TransferHistory history = account.recordTransfer("65432109876543210987654321", new BigDecimal("100"),
                 NOW, TransferDirection.OUTGOING);

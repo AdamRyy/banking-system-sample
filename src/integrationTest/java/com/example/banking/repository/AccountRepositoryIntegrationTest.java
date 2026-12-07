@@ -99,7 +99,7 @@ class AccountRepositoryIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"1234567890123456789012345", "123456789012345678901234567"}) // 25 and 27 chars
-    void save_accountNumberNot26Characters_isRejected(String accountNumber) {
+    void save_accountNumberNot26Characters_throwsConstraintViolation(String accountNumber) {
         // given
         Account account = new Account(null, accountNumber, new BigDecimal("100.00"), new Limits());
 

@@ -88,7 +88,7 @@ class TransferHistoryIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "-0.01"})
-    void save_nonPositiveAmount_isRejected(String amount) {
+    void save_nonPositiveAmount_throwsConstraintViolation(String amount) {
         // given
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         TransferHistory history = source.recordTransfer(SECOND, new BigDecimal(amount),

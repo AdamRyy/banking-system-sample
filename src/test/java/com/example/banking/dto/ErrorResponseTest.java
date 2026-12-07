@@ -34,7 +34,7 @@ class ErrorResponseTest {
     }
 
     @Test
-    void ofStatus_anyStatus_usesStatusNameAsCode() {
+    void of_httpStatus_usesStatusNameAsCode() {
         // when & then
         assertThat(ErrorResponse.of(HttpStatus.NOT_ACCEPTABLE, "x", null, NOW).code()).isEqualTo("NOT_ACCEPTABLE");
     }

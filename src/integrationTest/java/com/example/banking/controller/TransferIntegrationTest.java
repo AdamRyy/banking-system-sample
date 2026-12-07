@@ -143,7 +143,7 @@ class TransferIntegrationTest {
     }
 
     @Test
-    void accountEndpoints_tokenForAnotherAccount_returnForbidden() throws Exception {
+    void accountEndpoints_tokenForAnotherAccount_returnsForbidden() throws Exception {
         // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/2/limits"), 1))
                 .andExpect(status().isForbidden())
