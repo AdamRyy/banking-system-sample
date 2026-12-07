@@ -1,13 +1,12 @@
 package com.example.banking.model;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class LimitsTest {
 
@@ -49,7 +48,7 @@ class LimitsTest {
         Limits limits = new Limits();
 
         // when & then
-        for (String amount : new String[]{"0.01", "2500", "1234.56", "0.99"}) {
+        for (String amount : new String[] {"0.01", "2500", "1234.56", "0.99"}) {
             limits.use(new BigDecimal(amount));
             assertThat(limits.getUsed().add(limits.getRemaining()))
                     .as("used %s + remaining %s", limits.getUsed(), limits.getRemaining())

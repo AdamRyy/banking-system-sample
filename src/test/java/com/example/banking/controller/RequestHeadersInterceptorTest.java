@@ -1,5 +1,18 @@
 package com.example.banking.controller;
 
+import static com.example.banking.controller.TestHeaders.CORRELATION_ID;
+import static com.example.banking.controller.TestHeaders.CORRELATION_ID_HEADER;
+import static com.example.banking.controller.TestHeaders.VALID_AUTHORIZATION;
+import static com.example.banking.controller.TestHeaders.withValidHeaders;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.example.banking.JwtTestSupport;
 import com.example.banking.config.WebConfig;
 import com.example.banking.model.Limits;
@@ -17,19 +30,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static com.example.banking.controller.TestHeaders.CORRELATION_ID;
-import static com.example.banking.controller.TestHeaders.CORRELATION_ID_HEADER;
-import static com.example.banking.controller.TestHeaders.VALID_AUTHORIZATION;
-import static com.example.banking.controller.TestHeaders.withValidHeaders;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 @WebMvcTest(AccountController.class)
 @Import({WebConfig.class, FixedClockConfig.class, SecurityConfig.class, TestSecurityConfig.class})
 class RequestHeadersInterceptorTest {
@@ -42,7 +42,7 @@ class RequestHeadersInterceptorTest {
     @MockitoBean
     private AccountService accountService;
 
-    @MockitoBean   // not used here, but AccountController needs it to start
+    @MockitoBean // not used here, but AccountController needs it to start
     private TransferHistoryService transferHistoryService;
 
     @Test
@@ -72,8 +72,7 @@ class RequestHeadersInterceptorTest {
     @ValueSource(strings = {"Bearer wrong-token", "Basic token-123", "token-123", "Bearer ", "Bearer token-1234"})
     void request_invalidAuthorization_returnsUnauthorized(String authorization) throws Exception {
         // when & then
-        mockMvc.perform(get(URL)
-                        .header(HttpHeaders.AUTHORIZATION, authorization)
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, authorization)
                         .header(CORRELATION_ID_HEADER, CORRELATION_ID))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
@@ -84,8 +83,7 @@ class RequestHeadersInterceptorTest {
     @Test
     void request_expiredToken_returnsUnauthorized() throws Exception {
         // when & then
-        mockMvc.perform(get(URL)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.expiredTokenFor(1))
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.expiredTokenFor(1))
                         .header(CORRELATION_ID_HEADER, CORRELATION_ID))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
@@ -96,8 +94,8 @@ class RequestHeadersInterceptorTest {
     @Test
     void request_tokenSignedWithAnotherKey_returnsUnauthorized() throws Exception {
         // when & then
-        mockMvc.perform(get(URL)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.tokenSignedWithOtherKey(1))
+        mockMvc.perform(get(URL).header(
+                                HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.tokenSignedWithOtherKey(1))
                         .header(CORRELATION_ID_HEADER, CORRELATION_ID))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
@@ -108,8 +106,7 @@ class RequestHeadersInterceptorTest {
     @Test
     void request_tokenWithoutAccountId_returnsUnauthorized() throws Exception {
         // when & then
-        mockMvc.perform(get(URL)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.tokenWithoutAccountId())
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.tokenWithoutAccountId())
                         .header(CORRELATION_ID_HEADER, CORRELATION_ID))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
@@ -120,8 +117,7 @@ class RequestHeadersInterceptorTest {
     @Test
     void request_tokenWithoutExpiration_returnsUnauthorized() throws Exception {
         // when & then
-        mockMvc.perform(get(URL)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.tokenWithoutExpiration(1))
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, "Bearer " + JwtTestSupport.tokenWithoutExpiration(1))
                         .header(CORRELATION_ID_HEADER, CORRELATION_ID))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
@@ -155,8 +151,7 @@ class RequestHeadersInterceptorTest {
     @ValueSource(strings = {"", "   "})
     void request_blankCorrelationId_returnsBadRequest(String correlationId) throws Exception {
         // when & then
-        mockMvc.perform(get(URL)
-                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTHORIZATION)
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, VALID_AUTHORIZATION)
                         .header(CORRELATION_ID_HEADER, correlationId))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("MISSING_CORRELATION_ID"));

@@ -16,8 +16,7 @@ public class AccountService {
 
     /** Joins the caller's transaction (e.g. a transfer), so the returned entity stays managed. */
     public Account getAccount(Long accountId) {
-        return accountRepository.findById(accountId)
-                .orElseThrow(() -> new AccountNotFoundException(accountId));
+        return accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
     }
 
     @Transactional(readOnly = true)

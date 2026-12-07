@@ -15,14 +15,13 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-
-import java.math.BigDecimal;
-import java.time.Instant;
 
 /**
  * One side of a transfer, seen from {@link #account}: OUTGOING means money went to
@@ -64,8 +63,12 @@ public class TransferHistory {
     private TransferDirection direction;
 
     /** Use {@link Account#recordTransfer}. */
-    TransferHistory(Account account, String counterpartyAccountNumber, BigDecimal amount,
-                    Instant timestamp, TransferDirection direction) {
+    TransferHistory(
+            Account account,
+            String counterpartyAccountNumber,
+            BigDecimal amount,
+            Instant timestamp,
+            TransferDirection direction) {
         this.account = account;
         this.counterpartyAccountNumber = counterpartyAccountNumber;
         this.amount = MoneyUtils.normalize(amount);

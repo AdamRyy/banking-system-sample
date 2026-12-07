@@ -2,6 +2,10 @@ package com.example.banking.exception;
 
 import com.example.banking.config.RequestHeadersInterceptor;
 import com.example.banking.dto.ErrorResponse;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSourceResolvable;
@@ -11,9 +15,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
-import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -22,11 +26,6 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
-
-import java.time.Clock;
-import java.time.Instant;
-import java.util.Comparator;
-import java.util.stream.Collectors;
 
 @Slf4j
 @RestControllerAdvice
@@ -79,7 +78,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleBodyValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()
-                .sorted(Comparator.comparing(FieldError::getField))   // stable order for clients/tests
+                .sorted(Comparator.comparing(FieldError::getField)) // stable order for clients/tests
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining("; "));
         return build(ErrorCode.VALIDATION_FAILED, message);
@@ -99,8 +98,7 @@ public class GlobalExceptionHandler {
     /** Value that can't be converted to the parameter type (e.g. accountId = "abc"). */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        return build(ErrorCode.INVALID_PARAMETER,
-                "%s: invalid value '%s'".formatted(ex.getName(), ex.getValue()));
+        return build(ErrorCode.INVALID_PARAMETER, "%s: invalid value '%s'".formatted(ex.getName(), ex.getValue()));
     }
 
     @ExceptionHandler(InvalidSortException.class)

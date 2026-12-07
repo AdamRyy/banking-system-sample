@@ -1,27 +1,26 @@
 package com.example.banking.repository;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.example.banking.TestcontainersConfiguration;
 import com.example.banking.model.Account;
 import com.example.banking.model.Limits;
 import jakarta.persistence.EntityManager;
 import jakarta.validation.ConstraintViolationException;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import com.example.banking.TestcontainersConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.dao.OptimisticLockingFailureException;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 @DataJpaTest
 @Import(TestcontainersConfiguration.class)
@@ -87,7 +86,8 @@ class AccountRepositoryIntegrationTest {
         // given
         Account account = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         // Simulates another transaction committing a change after we read the row.
-        entityManager.createNativeQuery("UPDATE accounts SET version = version + 1 WHERE id = :id")
+        entityManager
+                .createNativeQuery("UPDATE accounts SET version = version + 1 WHERE id = :id")
                 .setParameter("id", account.getId())
                 .executeUpdate();
 

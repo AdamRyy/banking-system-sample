@@ -1,5 +1,12 @@
 package com.example.banking.controller;
 
+import static com.example.banking.controller.TestHeaders.CORRELATION_ID;
+import static com.example.banking.controller.TestHeaders.CORRELATION_ID_HEADER;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.example.banking.config.WebConfig;
 import com.example.banking.security.SecurityConfig;
 import com.example.banking.security.TestSecurityConfig;
@@ -10,13 +17,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import static com.example.banking.controller.TestHeaders.CORRELATION_ID;
-import static com.example.banking.controller.TestHeaders.CORRELATION_ID_HEADER;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ApiErrorController.class)
 @Import({WebConfig.class, FixedClockConfig.class, SecurityConfig.class, TestSecurityConfig.class})

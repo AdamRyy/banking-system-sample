@@ -1,5 +1,13 @@
 package com.example.banking.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import com.example.banking.dto.PageResponse;
 import com.example.banking.dto.TransferHistoryResponse;
 import com.example.banking.exception.AccountNotFoundException;
@@ -10,6 +18,9 @@ import com.example.banking.model.TransferDirection;
 import com.example.banking.model.TransferHistory;
 import com.example.banking.repository.AccountRepository;
 import com.example.banking.repository.TransferHistoryRepository;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,18 +34,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class TransferHistoryServiceTest {
@@ -78,11 +77,13 @@ class TransferHistoryServiceTest {
         when(accountRepository.existsById(1L)).thenReturn(true);
 
         // when & then
-        assertThatThrownBy(() -> transferHistoryService.getTransferHistory(1L,
-                PageRequest.of(0, 10, Sort.by(property))))
+        assertThatThrownBy(
+                        () -> transferHistoryService.getTransferHistory(1L, PageRequest.of(0, 10, Sort.by(property))))
                 .isInstanceOf(InvalidSortException.class)
-                .hasMessage("sort: unknown property '%s' "
-                        + "(allowed: amount, counterpartyAccountNumber, direction, id, timestamp)", property);
+                .hasMessage(
+                        "sort: unknown property '%s' "
+                                + "(allowed: amount, counterpartyAccountNumber, direction, id, timestamp)",
+                        property);
         verifyNoInteractions(transferHistoryRepository);
     }
 
@@ -118,8 +119,8 @@ class TransferHistoryServiceTest {
     @Test
     void getTransferHistory_existingAccount_mapsPageToDtosAndKeepsTotals() {
         // given
-        TransferHistory history = account.recordTransfer("65432109876543210987654321", new BigDecimal("100"),
-                NOW, TransferDirection.OUTGOING);
+        TransferHistory history = account.recordTransfer(
+                "65432109876543210987654321", new BigDecimal("100"), NOW, TransferDirection.OUTGOING);
         PageRequest request = PageRequest.of(0, 1);
         when(accountRepository.existsById(1L)).thenReturn(true);
         when(transferHistoryRepository.findByAccountId(eq(1L), any()))
@@ -129,7 +130,17 @@ class TransferHistoryServiceTest {
         PageResponse<TransferHistoryResponse> result = transferHistoryService.getTransferHistory(1L, request);
 
         // then
-        assertThat(result).isEqualTo(new PageResponse<>(List.of(new TransferHistoryResponse(null,
-                TransferDirection.OUTGOING, "65432109876543210987654321", new BigDecimal("100.00"), NOW)), 0, 1, 3, 3));
+        assertThat(result)
+                .isEqualTo(new PageResponse<>(
+                        List.of(new TransferHistoryResponse(
+                                null,
+                                TransferDirection.OUTGOING,
+                                "65432109876543210987654321",
+                                new BigDecimal("100.00"),
+                                NOW)),
+                        0,
+                        1,
+                        3,
+                        3));
     }
 }

@@ -4,8 +4,6 @@ import com.example.banking.util.MoneyUtils;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.validation.constraints.NotNull;
-import lombok.Getter;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -13,6 +11,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import lombok.Getter;
 
 /** Daily transfer limit. Changed only through {@link Account}. */
 @Embeddable
@@ -59,7 +58,10 @@ public class Limits {
 
     /** Truncated to micros: the column is TIMESTAMP(6), and the database would round 23:59:59.999999999 up to the next day. */
     private static Instant endOfDay(Instant now, ZoneId zone) {
-        return LocalDate.ofInstant(now, zone).atTime(LocalTime.MAX).atZone(zone).toInstant()
+        return LocalDate.ofInstant(now, zone)
+                .atTime(LocalTime.MAX)
+                .atZone(zone)
+                .toInstant()
                 .truncatedTo(ChronoUnit.MICROS);
     }
 }

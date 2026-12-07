@@ -1,15 +1,5 @@
 package com.example.banking.security;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.springframework.core.io.DefaultResourceLoader;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtException;
-
-import java.nio.file.Path;
-import java.security.PublicKey;
-import java.time.Clock;
-
 import static com.example.banking.JwtTestSupport.HMAC_SECRET;
 import static com.example.banking.JwtTestSupport.expiredRsaTokenFor;
 import static com.example.banking.JwtTestSupport.expiredTokenFor;
@@ -32,6 +22,15 @@ import static java.util.Base64.getEncoder;
 import static java.util.Base64.getMimeEncoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+
+import java.nio.file.Path;
+import java.security.PublicKey;
+import java.time.Clock;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.core.io.DefaultResourceLoader;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 
 class JwtConfigTest {
 
@@ -218,13 +217,10 @@ class JwtConfigTest {
         var algorithm = "HS512";
 
         // when
-        var failure = catchThrowable(() -> config.jwtDecoder(
-                algorithm, HMAC_SECRET, "", FIXED_CLOCK, resourceLoader));
+        var failure = catchThrowable(() -> config.jwtDecoder(algorithm, HMAC_SECRET, "", FIXED_CLOCK, resourceLoader));
 
         // then
-        assertThat(failure)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("JWT_ALGORITHM");
+        assertThat(failure).isInstanceOf(IllegalStateException.class).hasMessageContaining("JWT_ALGORITHM");
     }
 
     @Test
@@ -233,13 +229,10 @@ class JwtConfigTest {
         var hmacSecret = "";
 
         // when
-        var failure = catchThrowable(() -> config.jwtDecoder(
-                "HS256", hmacSecret, "", FIXED_CLOCK, resourceLoader));
+        var failure = catchThrowable(() -> config.jwtDecoder("HS256", hmacSecret, "", FIXED_CLOCK, resourceLoader));
 
         // then
-        assertThat(failure)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("JWT_HMAC_SECRET");
+        assertThat(failure).isInstanceOf(IllegalStateException.class).hasMessageContaining("JWT_HMAC_SECRET");
     }
 
     @Test
@@ -248,13 +241,10 @@ class JwtConfigTest {
         var hmacSecret = "not base64";
 
         // when
-        var failure = catchThrowable(() -> config.jwtDecoder(
-                "HS256", hmacSecret, "", FIXED_CLOCK, resourceLoader));
+        var failure = catchThrowable(() -> config.jwtDecoder("HS256", hmacSecret, "", FIXED_CLOCK, resourceLoader));
 
         // then
-        assertThat(failure)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("JWT_HMAC_SECRET");
+        assertThat(failure).isInstanceOf(IllegalStateException.class).hasMessageContaining("JWT_HMAC_SECRET");
     }
 
     @Test
@@ -263,13 +253,10 @@ class JwtConfigTest {
         var shortSecret = getEncoder().encodeToString(new byte[16]);
 
         // when
-        var failure = catchThrowable(() -> config.jwtDecoder(
-                "HS256", shortSecret, "", FIXED_CLOCK, resourceLoader));
+        var failure = catchThrowable(() -> config.jwtDecoder("HS256", shortSecret, "", FIXED_CLOCK, resourceLoader));
 
         // then
-        assertThat(failure)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("JWT_HMAC_SECRET");
+        assertThat(failure).isInstanceOf(IllegalStateException.class).hasMessageContaining("JWT_HMAC_SECRET");
     }
 
     @Test
@@ -278,13 +265,10 @@ class JwtConfigTest {
         var rsaPublicKey = "";
 
         // when
-        var failure = catchThrowable(() -> config.jwtDecoder(
-                "RS256", "", rsaPublicKey, FIXED_CLOCK, resourceLoader));
+        var failure = catchThrowable(() -> config.jwtDecoder("RS256", "", rsaPublicKey, FIXED_CLOCK, resourceLoader));
 
         // then
-        assertThat(failure)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("JWT_RSA_PUBLIC_KEY");
+        assertThat(failure).isInstanceOf(IllegalStateException.class).hasMessageContaining("JWT_RSA_PUBLIC_KEY");
     }
 
     @Test
@@ -297,9 +281,7 @@ class JwtConfigTest {
         var failure = catchThrowable(() -> rs256(pem));
 
         // then
-        assertThat(failure)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("JWT_RSA_PUBLIC_KEY");
+        assertThat(failure).isInstanceOf(IllegalStateException.class).hasMessageContaining("JWT_RSA_PUBLIC_KEY");
     }
 
     @Test
@@ -311,9 +293,7 @@ class JwtConfigTest {
         var failure = catchThrowable(() -> rs256(pem));
 
         // then
-        assertThat(failure)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("JWT_RSA_PUBLIC_KEY");
+        assertThat(failure).isInstanceOf(IllegalStateException.class).hasMessageContaining("JWT_RSA_PUBLIC_KEY");
     }
 
     @Test
@@ -328,9 +308,7 @@ class JwtConfigTest {
         var failure = catchThrowable(() -> rs256(publicKeyResource));
 
         // then
-        assertThat(failure)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("JWT_RSA_PUBLIC_KEY");
+        assertThat(failure).isInstanceOf(IllegalStateException.class).hasMessageContaining("JWT_RSA_PUBLIC_KEY");
     }
 
     private JwtDecoder hs256() {

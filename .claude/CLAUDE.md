@@ -15,6 +15,7 @@ docker compose up -d                      # start PostgreSQL first (needed for s
 ./mvnw test -Dtest=TransferServiceTest#methodName   # one unit test method
 ./mvnw test-compile failsafe:integration-test failsafe:verify -Dit.test=TransferIntegrationTest   # one integration test class
 ./mvnw spring-boot:run                    # start on port 8080
+./mvnw spotless:apply                     # format all Java sources (palantir-java-format); no compile
 ```
 
 Unit tests live in `src/test/java`, integration tests in `src/integrationTest/java` (see ADR 0006). Maven picks the runner
@@ -24,6 +25,9 @@ Transfers change the data until the app restarts, so run manual requests against
 
 ## Conventions
 
+- **Formatting:** palantir-java-format through Spotless (`pom.xml`). `./mvnw verify` runs `spotless:check` and fails
+  on unformatted code. When a set of Java changes is finished, run `./mvnw spotless:apply` once at the end, not after
+  every edit.
 - **Comments:** keep Javadoc and comments short, and add them only where the code is complicated or misleading (e.g. a hidden lazy load, no `save()` because of dirty checking). Don't comment code that already explains itself. The `// given`,
   `// when` and `// then` section markers in tests are exempt: they're required (see Test structure), even where
   the code is obvious.

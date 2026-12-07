@@ -11,7 +11,6 @@ import org.springframework.http.HttpStatus;
 @Getter
 @RequiredArgsConstructor
 public enum ErrorCode {
-
     ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND),
     TRANSFER_LIMIT_EXCEEDED(HttpStatus.UNPROCESSABLE_CONTENT),
     INSUFFICIENT_FUNDS(HttpStatus.UNPROCESSABLE_CONTENT),

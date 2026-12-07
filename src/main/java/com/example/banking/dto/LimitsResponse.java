@@ -1,7 +1,6 @@
 package com.example.banking.dto;
 
 import com.example.banking.model.Limits;
-
 import java.math.BigDecimal;
 
 public record LimitsResponse(BigDecimal limit, BigDecimal used, BigDecimal remaining) {

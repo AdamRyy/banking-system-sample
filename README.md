@@ -110,3 +110,16 @@ rewritten to a Windows path.
 
 Integration tests start their own throwaway PostgreSQL with Testcontainers, so Docker must be running, but
 `docker compose up` is not needed and the dev database is never touched.
+
+## Code formatting
+
+Java sources are formatted with [palantir-java-format](https://github.com/palantir/palantir-java-format) through
+Spotless. `./mvnw verify` fails on unformatted code.
+
+```bash
+./mvnw spotless:apply   # format all Java sources
+./mvnw spotless:check   # only report violations
+```
+
+In IntelliJ, install the palantir-java-format plugin and enable it (disable google-java-format if it's on), so
+Reformat Code gives the same result as Spotless.

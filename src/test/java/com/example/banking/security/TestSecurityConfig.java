@@ -1,13 +1,12 @@
 package com.example.banking.security;
 
 import com.example.banking.JwtTestSupport;
+import java.time.Clock;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-
-import java.time.Clock;
 
 @TestConfiguration
 public class TestSecurityConfig {
