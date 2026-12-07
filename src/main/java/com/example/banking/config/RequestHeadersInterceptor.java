@@ -5,6 +5,7 @@ import com.example.banking.exception.MissingCorrelationIdException;
 import com.example.banking.exception.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.Map;
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -13,8 +14,6 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
-
-import java.util.Map;
 
 /**
  * Runs after Spring Security authentication: exposes the token's account id to controllers,
@@ -33,7 +32,8 @@ public class RequestHeadersInterceptor implements HandlerInterceptor {
     }
 
     @Override
-    public boolean preHandle(HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler) {
+    public boolean preHandle(
+            HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler) {
         long accountId = authenticatedAccountId();
         request.setAttribute(AUTHENTICATED_ACCOUNT_ID, accountId);
         authorizeAccountAccess(request, accountId, handler);

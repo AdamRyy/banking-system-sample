@@ -15,6 +15,7 @@ docker compose up -d                      # start PostgreSQL first (needed for s
 ./mvnw test -Dtest=TransferServiceTest#methodName   # one unit test method
 ./mvnw test-compile failsafe:integration-test failsafe:verify -Dit.test=TransferIntegrationTest   # one integration test class
 ./mvnw spring-boot:run                    # start on port 8080
+./mvnw spotless:apply                     # format all Java sources (palantir-java-format); no compile
 ```
 
 Unit tests live in `src/test/java`, integration tests in `src/integrationTest/java` (see ADR 0006). Maven picks the runner
@@ -24,6 +25,9 @@ Transfers change the data until the app restarts, so run manual requests against
 
 ## Conventions
 
+- **Formatting:** palantir-java-format through Spotless (`pom.xml`). `./mvnw verify` runs `spotless:check` and fails
+  on unformatted code. When a set of Java changes is finished, run `./mvnw spotless:apply` once at the end, not after
+  every edit.
 - **Comments:** keep Javadoc and comments short, and add them only where the code is complicated or misleading (e.g. a hidden lazy load, no `save()` because of dirty checking). Don't comment code that already explains itself. The `// given`,
   `// when` and `// then` section markers in tests are exempt: they're required (see Test structure), even where
   the code is obvious.
@@ -31,10 +35,12 @@ Transfers change the data until the app restarts, so run manual requests against
   `isEqualTo` also checks scale (2 places); use `isEqualByComparingTo` only when the scale doesn't matter.
 - **Test structure:** split each test method body into `// given`, `// when` and `// then` sections, each marked
   with that comment. When the action and the check are one statement (e.g. `assertThatThrownBy`, a MockMvc
-  `perform(...).andExpect(...)` chain), use a single `// when & then` comment.
+  `perform(...).andExpect(...)` chain), use a single `// when & then` comment. Assertions that check the starting
+  state (e.g. a seeded value before it changes) belong in `// given`, not `// then`.
 - **Test names:** `behaviour_scenario_expectedResult`, three camelCase parts separated by underscores, e.g.
-  `transfer_insufficientFunds_throwsException`, `getTransfers_unknownAccount_returnsNotFound`. The behaviour is
-  the method or endpoint under test (`on` for consumers, `jwtDecoder` for configuration that fails at startup).
+  `transfer_amountAboveBalance_throwsAndLeavesStateUnchanged`, `getTransfers_unknownAccount_returnsNotFound`. The
+  behaviour is the real name of the method under test (`create`, not `createTransfer`; `on` for consumers;
+  `jwtDecoder` for configuration that fails at startup). For an exception, name its type (`throwsJwtException`).
 - **Database schema:** `schema.sql` holds only basic constraints: PRIMARY KEY, NOT NULL, UNIQUE, FOREIGN KEY, DEFAULT. No CHECK constraints and no native ENUM types. Business rules (lengths, ranges, allowed values) live in Java: Bean Validation on the entities (runs at flush) or domain methods. Enums are `VARCHAR` columns, mapped with `@Enumerated(EnumType.STRING)` + `@JdbcTypeCode(SqlTypes.VARCHAR)`. Index names start with `idx_`.
 
 ## Architecture

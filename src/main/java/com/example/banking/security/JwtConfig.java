@@ -1,5 +1,20 @@
 package com.example.banking.security;
 
+import static java.util.Locale.ROOT;
+import static org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256;
+import static org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256;
+import static org.springframework.security.oauth2.jwt.JwtValidators.createDefaultWithValidators;
+import static org.springframework.security.oauth2.jwt.NimbusJwtDecoder.withPublicKey;
+import static org.springframework.security.oauth2.jwt.NimbusJwtDecoder.withSecretKey;
+import static org.springframework.util.StringUtils.hasText;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.security.interfaces.RSAPublicKey;
+import java.time.Clock;
+import java.util.Base64;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -8,22 +23,6 @@ import org.springframework.core.io.ResourceLoader;
 import org.springframework.security.converter.RsaKeyConverters;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.*;
-
-import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
-import java.io.IOException;
-import java.io.InputStream;
-import java.security.interfaces.RSAPublicKey;
-import java.time.Clock;
-import java.util.Base64;
-
-import static java.util.Locale.ROOT;
-import static org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256;
-import static org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256;
-import static org.springframework.security.oauth2.jwt.JwtValidators.createDefaultWithValidators;
-import static org.springframework.security.oauth2.jwt.NimbusJwtDecoder.withPublicKey;
-import static org.springframework.security.oauth2.jwt.NimbusJwtDecoder.withSecretKey;
-import static org.springframework.util.StringUtils.hasText;
 
 @Configuration
 public class JwtConfig {
@@ -42,10 +41,7 @@ public class JwtConfig {
                     throw new IllegalStateException("JWT_HMAC_SECRET is required for HS256");
                 }
                 yield withValidator(
-                        withSecretKey(hmacKey(hmacSecret))
-                                .macAlgorithm(HS256)
-                                .build(),
-                        clock);
+                        withSecretKey(hmacKey(hmacSecret)).macAlgorithm(HS256).build(), clock);
             }
             case "RS256" -> {
                 if (!hasText(rsaPublicKey)) {
@@ -99,8 +95,8 @@ public class JwtConfig {
         timestamp.setClock(clock);
         timestamp.setAllowEmptyExpiryClaim(false);
 
-        OAuth2TokenValidator<Jwt> accountId = new JwtClaimValidator<Object>("accountId",
-                value -> value instanceof Number number && number.longValue() > 0);
+        OAuth2TokenValidator<Jwt> accountId = new JwtClaimValidator<Object>(
+                "accountId", value -> value instanceof Number number && number.longValue() > 0);
 
         decoder.setJwtValidator(createDefaultWithValidators(timestamp, accountId));
         return decoder;

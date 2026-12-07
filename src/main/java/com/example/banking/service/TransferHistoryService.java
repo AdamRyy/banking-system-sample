@@ -6,6 +6,7 @@ import com.example.banking.exception.AccountNotFoundException;
 import com.example.banking.exception.InvalidSortException;
 import com.example.banking.repository.AccountRepository;
 import com.example.banking.repository.TransferHistoryRepository;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -13,14 +14,13 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Set;
-
 @Service
 @RequiredArgsConstructor
 public class TransferHistoryService {
 
     /** Only the DTO's own fields: a path like "account.balance" would add a join to accounts. */
-    static final Set<String> ALLOWED_SORT = Set.of("id", "timestamp", "amount", "direction", "counterpartyAccountNumber");
+    static final Set<String> ALLOWED_SORT =
+            Set.of("id", "timestamp", "amount", "direction", "counterpartyAccountNumber");
 
     private final AccountRepository accountRepository;
     private final TransferHistoryRepository transferHistoryRepository;
@@ -50,7 +50,8 @@ public class TransferHistoryService {
     private static Pageable withIdTieBreaker(Pageable pageable) {
         Sort sort = pageable.getSort();
         if (sort.getOrderFor("id") == null) {
-            Sort.Direction direction = sort.stream().findFirst().map(Sort.Order::getDirection).orElse(Sort.Direction.ASC);
+            Sort.Direction direction =
+                    sort.stream().findFirst().map(Sort.Order::getDirection).orElse(Sort.Direction.ASC);
             sort = sort.and(Sort.by(direction, "id"));
         }
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);

@@ -1,5 +1,10 @@
 package com.example.banking.controller;
 
+import static com.example.banking.controller.TestHeaders.withValidHeaders;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.example.banking.JwtTestSupport;
 import com.example.banking.KafkaTestcontainersConfiguration;
 import com.example.banking.TestcontainersConfiguration;
@@ -9,6 +14,11 @@ import com.example.banking.event.TransferCompletedEvent;
 import com.example.banking.model.TransferDirection;
 import com.example.banking.model.TransferHistory;
 import com.example.banking.repository.TransferHistoryRepository;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -31,17 +41,6 @@ import org.springframework.kafka.test.utils.KafkaTestUtils;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
-
-import static com.example.banking.controller.TestHeaders.withValidHeaders;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 /**
  * Not @Transactional on purpose: a test transaction rolls back, so AFTER_COMMIT would never fire.
  * The transfers really commit, so @DirtiesContext throws this context (and its Postgres) away afterwards
@@ -54,8 +53,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(OutputCaptureExtension.class)
 class TransferEventIntegrationTest {
 
-    private static final String SOURCE_ACCOUNT = "12345678901234567890123456";   // id 1 in data.sql
-    private static final String TARGET_ACCOUNT = "65432109876543210987654321";   // id 2 in data.sql
+    private static final String SOURCE_ACCOUNT = "12345678901234567890123456"; // id 1 in data.sql
+    private static final String TARGET_ACCOUNT = "65432109876543210987654321"; // id 2 in data.sql
 
     @Autowired
     private MockMvc mockMvc;
@@ -85,7 +84,7 @@ class TransferEventIntegrationTest {
             consumer.poll(Duration.ofMillis(200));
         }
         consumer.seekToEnd(consumer.assignment());
-        consumer.assignment().forEach(consumer::position);   // resolve the lazy seek now, before the transfer
+        consumer.assignment().forEach(consumer::position); // resolve the lazy seek now, before the transfer
     }
 
     @AfterEach
@@ -119,7 +118,9 @@ class TransferEventIntegrationTest {
             Instant deadline = Instant.now().plusSeconds(30);
             while (true) {
                 OffsetAndMetadata committed = admin.listConsumerGroupOffsets(FraudDetectionConsumer.GROUP_ID)
-                        .partitionsToOffsetAndMetadata().get().get(partition);
+                        .partitionsToOffsetAndMetadata()
+                        .get()
+                        .get(partition);
                 if (committed != null && committed.offset() > record.offset()) {
                     return;
                 }
@@ -160,7 +161,7 @@ class TransferEventIntegrationTest {
 
         awaitOutput(output, "Transfer " + event.transferId() + " completed.");
         awaitProcessed(record);
-        assertThat(output.getOut()).doesNotContain(fraudAlertFor(event.transferId()));   // below the fraud threshold
+        assertThat(output.getOut()).doesNotContain(fraudAlertFor(event.transferId())); // below the fraud threshold
     }
 
     @Test
@@ -169,18 +170,19 @@ class TransferEventIntegrationTest {
         transfer("15000.00", 201);
 
         // then
-        TransferCompletedEvent event = KafkaTestUtils.getSingleRecord(consumer, KafkaConfig.BANK_TRANSFERS_TOPIC,
-                Duration.ofSeconds(10)).value();
+        TransferCompletedEvent event = KafkaTestUtils.getSingleRecord(
+                        consumer, KafkaConfig.BANK_TRANSFERS_TOPIC, Duration.ofSeconds(10))
+                .value();
         // The whole block, because the notification logs the same "Amount: ..." line.
-        awaitOutput(output, "Suspicious transfer detected!\n" + fraudAlertFor(event.transferId())
-                + "Amount: 15000.00 PLN");
-        awaitOutput(output, "Transfer " + event.transferId() + " completed.");   // notification still sent
+        awaitOutput(
+                output, "Suspicious transfer detected!\n" + fraudAlertFor(event.transferId()) + "Amount: 15000.00 PLN");
+        awaitOutput(output, "Transfer " + event.transferId() + " completed."); // notification still sent
     }
 
     @Test
     void transfer_rejected_publishesNothing() throws Exception {
         // when
-        transfer("999999.00", 422);   // more than the balance: rolled back
+        transfer("999999.00", 422); // more than the balance: rolled back
 
         // then
         assertThat(KafkaTestUtils.getRecords(consumer, Duration.ofSeconds(3))).isEmpty();

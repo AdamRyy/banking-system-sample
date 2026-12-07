@@ -1,5 +1,12 @@
 package com.example.banking.controller;
 
+import static com.example.banking.controller.TestHeaders.withValidHeaders;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.example.banking.JwtTestSupport;
 import com.example.banking.KafkaTestcontainersConfiguration;
 import com.example.banking.TestcontainersConfiguration;
@@ -9,6 +16,9 @@ import com.example.banking.model.TransferHistory;
 import com.example.banking.repository.AccountRepository;
 import com.example.banking.repository.TransferHistoryRepository;
 import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.List;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
@@ -20,17 +30,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.util.Comparator;
-import java.util.List;
-
-import static com.example.banking.controller.TestHeaders.withValidHeaders;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** MockMvc runs on the test thread, so @Transactional also rolls back the request's changes. */
 @SpringBootTest(properties = {JwtTestSupport.HMAC_SECRET_PROPERTY, "app.security.jwt.algorithm=HS256"})
@@ -92,7 +91,7 @@ class TransferIntegrationTest {
         assertThat(outgoing.getDirection()).isEqualTo(TransferDirection.OUTGOING);
         assertThat(outgoing.getCounterpartyAccountNumber()).isEqualTo("65432109876543210987654321");
         assertThat(outgoing.getAmount()).isEqualTo(new BigDecimal("100.00"));
-        assertThat(outgoing.getTimestamp()).isNotNull();   // real system clock: only check it was set
+        assertThat(outgoing.getTimestamp()).isNotNull(); // real system clock: only check it was set
 
         TransferHistory incoming = history.get(1);
         assertThat(incoming.getAccount().getId()).isEqualTo(2L);
@@ -143,7 +142,7 @@ class TransferIntegrationTest {
     }
 
     @Test
-    void accountEndpoints_tokenForAnotherAccount_returnForbidden() throws Exception {
+    void accountEndpoints_tokenForAnotherAccount_returnsForbidden() throws Exception {
         // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/2/limits"), 1))
                 .andExpect(status().isForbidden())
@@ -174,7 +173,10 @@ class TransferIntegrationTest {
         }
         entityManager.flush();
         entityManager.clear();
-        Statistics stats = entityManager.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        Statistics stats = entityManager
+                .getEntityManagerFactory()
+                .unwrap(SessionFactory.class)
+                .getStatistics();
         stats.clear();
 
         // when & then
@@ -182,8 +184,8 @@ class TransferIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2));
 
-        assertThat(stats.getPrepareStatementCount()).isEqualTo(3);   // existsById + page select + count
-        assertThat(stats.getEntityLoadCount()).isEqualTo(2);          // the 2 history rows; no Account was loaded
+        assertThat(stats.getPrepareStatementCount()).isEqualTo(3); // existsById + page select + count
+        assertThat(stats.getEntityLoadCount()).isEqualTo(2); // the 2 history rows; no Account was loaded
     }
 
     @Test

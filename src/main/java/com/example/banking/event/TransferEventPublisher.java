@@ -23,7 +23,8 @@ public class TransferEventPublisher {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void on(TransferCompletedEvent event) {
         try {
-            kafkaTemplate.send(KafkaConfig.BANK_TRANSFERS_TOPIC, event.sourceAccountNumber(), event)
+            kafkaTemplate
+                    .send(KafkaConfig.BANK_TRANSFERS_TOPIC, event.sourceAccountNumber(), event)
                     .whenComplete((_, ex) -> {
                         if (ex != null) {
                             logLost(event, ex);

@@ -1,13 +1,12 @@
 package com.example.banking.model;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class LimitsTest {
 
@@ -49,7 +48,7 @@ class LimitsTest {
         Limits limits = new Limits();
 
         // when & then
-        for (String amount : new String[]{"0.01", "2500", "1234.56", "0.99"}) {
+        for (String amount : new String[] {"0.01", "2500", "1234.56", "0.99"}) {
             limits.use(new BigDecimal(amount));
             assertThat(limits.getUsed().add(limits.getRemaining()))
                     .as("used %s + remaining %s", limits.getUsed(), limits.getRemaining())
@@ -58,7 +57,7 @@ class LimitsTest {
     }
 
     @Test
-    void allows_amountUpToRemainingLimit_returnsTrue() {
+    void allow_amountAroundRemainingLimit_acceptsUpToExactlyRemaining() {
         // given
         Limits limits = new Limits();
 
@@ -75,7 +74,7 @@ class LimitsTest {
     }
 
     @Test
-    void reset_expiredWindow_clearsUsedAndMovesResetAtToEndOfToday() {
+    void resetIfExpired_expiredWindow_clearsUsedAndMovesResetAtToEndOfToday() {
         // given
         Limits limits = new Limits(); // resetAt = EPOCH, already expired
         limits.use(new BigDecimal("4000.00"));
@@ -89,7 +88,7 @@ class LimitsTest {
     }
 
     @Test
-    void reset_openWindow_keepsUsed() {
+    void resetIfExpired_openWindow_keepsUsed() {
         // given
         Limits limits = new Limits();
         limits.resetIfExpired(clockAt(NOW));
@@ -104,7 +103,7 @@ class LimitsTest {
     }
 
     @Test
-    void reset_firstInstantOfNextDay_clearsUsed() {
+    void resetIfExpired_firstInstantOfNextDay_clearsUsed() {
         // given
         Limits limits = new Limits();
         limits.resetIfExpired(clockAt(NOW));

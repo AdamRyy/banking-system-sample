@@ -33,26 +33,28 @@ public class SecurityErrorWriter implements AuthenticationEntryPoint, AccessDeni
     }
 
     @Override
-    public void commence(HttpServletRequest request, HttpServletResponse response,
-                         AuthenticationException authException) throws IOException {
+    public void commence(
+            HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
+            throws IOException {
         response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
         write(request, response, ErrorCode.UNAUTHORIZED, UnauthorizedException.MESSAGE);
     }
 
     @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response,
-                       AccessDeniedException accessDeniedException) throws IOException {
+    public void handle(
+            HttpServletRequest request, HttpServletResponse response, AccessDeniedException accessDeniedException)
+            throws IOException {
         write(request, response, ErrorCode.FORBIDDEN, "Access denied");
     }
 
-    private void write(HttpServletRequest request, HttpServletResponse response,
-                       ErrorCode code, String message) throws IOException {
+    private void write(HttpServletRequest request, HttpServletResponse response, ErrorCode code, String message)
+            throws IOException {
         response.setStatus(code.getStatus().value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
 
-        ErrorResponse body = ErrorResponse.of(code, message,
-                RequestHeadersInterceptor.correlationIdOf(request), Instant.now(clock));
+        ErrorResponse body =
+                ErrorResponse.of(code, message, RequestHeadersInterceptor.correlationIdOf(request), Instant.now(clock));
         objectMapper.writeValue(response.getOutputStream(), body);
     }
 }

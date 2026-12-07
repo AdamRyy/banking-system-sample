@@ -13,13 +13,12 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
  * Read access is public. State changes only through {@link #debit(BigDecimal, Clock)}, which keeps
@@ -72,8 +71,8 @@ public class Account {
     }
 
     /** The only way to create a TransferHistory for this account. */
-    public TransferHistory recordTransfer(String counterpartyAccountNumber, BigDecimal amount, Instant timestamp,
-                                          TransferDirection direction) {
+    public TransferHistory recordTransfer(
+            String counterpartyAccountNumber, BigDecimal amount, Instant timestamp, TransferDirection direction) {
         return new TransferHistory(this, counterpartyAccountNumber, amount, timestamp, direction);
     }
 

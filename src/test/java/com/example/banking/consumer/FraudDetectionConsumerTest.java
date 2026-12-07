@@ -1,6 +1,10 @@
 package com.example.banking.consumer;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.example.banking.event.TransferCompletedEvent;
+import java.math.BigDecimal;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -8,19 +12,18 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-
-import static org.assertj.core.api.Assertions.assertThat;
-
 @ExtendWith(OutputCaptureExtension.class)
 class FraudDetectionConsumerTest {
 
     private final FraudDetectionConsumer consumer = new FraudDetectionConsumer();
 
     private static TransferCompletedEvent event(String amount) {
-        return new TransferCompletedEvent(101L, "12345678901234567890123456",
-                "65432109876543210987654321", new BigDecimal(amount), Instant.parse("2026-11-20T10:00:00Z"));
+        return new TransferCompletedEvent(
+                101L,
+                "12345678901234567890123456",
+                "65432109876543210987654321",
+                new BigDecimal(amount),
+                Instant.parse("2026-11-20T10:00:00Z"));
     }
 
     @Test
@@ -29,8 +32,8 @@ class FraudDetectionConsumerTest {
         consumer.on(event("15000.00"));
 
         // then
-        assertThat(output.getOut()).contains("[FRAUD ALERT]", "Suspicious transfer detected!", "Transfer ID: 101",
-                "Amount: 15000.00 PLN");
+        assertThat(output.getOut())
+                .contains("[FRAUD ALERT]", "Suspicious transfer detected!", "Transfer ID: 101", "Amount: 15000.00 PLN");
     }
 
     @ParameterizedTest
@@ -55,7 +58,7 @@ class FraudDetectionConsumerTest {
     @Test
     void on_eventWithoutAmount_skipsRecord(CapturedOutput output) {
         // when
-        consumer.on(new TransferCompletedEvent(101L, null, null, null, null));   // what "{}" deserializes to
+        consumer.on(new TransferCompletedEvent(101L, null, null, null, null)); // what "{}" deserializes to
 
         // then
         assertThat(output.getOut())

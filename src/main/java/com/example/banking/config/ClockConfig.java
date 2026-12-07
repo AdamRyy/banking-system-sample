@@ -1,9 +1,8 @@
 package com.example.banking.config;
 
+import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-import java.time.Clock;
 
 /**
  * The application's single source of "now". Inject it and call {@code Instant.now(clock)} instead of

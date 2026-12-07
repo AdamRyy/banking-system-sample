@@ -1,5 +1,14 @@
 package com.example.banking.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import com.example.banking.dto.TransferRequest;
 import com.example.banking.dto.TransferResponse;
 import com.example.banking.event.TransferCompletedEvent;
@@ -12,6 +21,13 @@ import com.example.banking.model.TransferDirection;
 import com.example.banking.model.TransferHistory;
 import com.example.banking.repository.AccountRepository;
 import com.example.banking.repository.TransferHistoryRepository;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,23 +37,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
-
-import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 /** No transaction here: commit and rollback are covered by TransferIntegrationTest. */
 @ExtendWith(MockitoExtension.class)
@@ -60,8 +59,11 @@ class TransferServiceTest {
 
     @BeforeEach
     void setUp() {
-        transferService = new TransferService(new AccountService(accountRepository), transferHistoryRepository,
-                Clock.fixed(NOW, ZoneOffset.UTC), eventPublisher);
+        transferService = new TransferService(
+                new AccountService(accountRepository),
+                transferHistoryRepository,
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                eventPublisher);
     }
 
     /** Dirty checking persists account changes, so the service must never save() an account explicitly. */
@@ -166,7 +168,7 @@ class TransferServiceTest {
         ArgumentCaptor<TransferCompletedEvent> captor = ArgumentCaptor.forClass(TransferCompletedEvent.class);
         verify(eventPublisher).publishEvent(captor.capture());
         TransferCompletedEvent event = captor.getValue();
-        assertThat(event.transferId()).isEqualTo(41L);   // the OUTGOING row's id
+        assertThat(event.transferId()).isEqualTo(41L); // the OUTGOING row's id
         assertThat(event.sourceAccountNumber()).isEqualTo(source.getAccountNumber());
         assertThat(event.targetAccountNumber()).isEqualTo(target.getAccountNumber());
         assertThat(event.amount()).isEqualTo(new BigDecimal("100.50"));
@@ -193,7 +195,7 @@ class TransferServiceTest {
         givenAccounts("500");
 
         // when & then
-        assertThatThrownBy(() -> transferService.transfer(request("600")))   // formatted as 600.00 in the message
+        assertThatThrownBy(() -> transferService.transfer(request("600"))) // formatted as 600.00 in the message
                 .isInstanceOf(InsufficientFundsException.class)
                 .hasMessage("Account 1 has insufficient funds: requested 600.00, available 500.00");
         assertSource("500.00", "10000.00");
@@ -244,15 +246,18 @@ class TransferServiceTest {
                 .isInstanceOf(TransferLimitExceededException.class);
         assertSource("14000.00", "4000.00");
         assertThat(target.getBalance()).isEqualTo(new BigDecimal("7000.00"));
-        verify(transferHistoryRepository, times(2)).saveAll(any());   // the rejected third transfer adds none
+        verify(transferHistoryRepository, times(2)).saveAll(any()); // the rejected third transfer adds none
     }
 
     @Test
     void transfer_limitUsedYesterday_isAvailableAgainToday() {
         // given
         givenAccounts("20000");
-        TransferService yesterday = new TransferService(new AccountService(accountRepository),
-                transferHistoryRepository, Clock.fixed(NOW.minus(1, ChronoUnit.DAYS), ZoneOffset.UTC), eventPublisher);
+        TransferService yesterday = new TransferService(
+                new AccountService(accountRepository),
+                transferHistoryRepository,
+                Clock.fixed(NOW.minus(1, ChronoUnit.DAYS), ZoneOffset.UTC),
+                eventPublisher);
         yesterday.transfer(request("9000"));
         assertSource("11000.00", "1000.00");
 

@@ -1,5 +1,7 @@
 package com.example.banking.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.example.banking.JwtTestSupport;
 import com.example.banking.KafkaTestcontainersConfiguration;
 import com.example.banking.TestcontainersConfiguration;
@@ -11,8 +13,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.kafka.core.KafkaAdmin;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 @SpringBootTest(properties = {JwtTestSupport.HMAC_SECRET_PROPERTY, "app.security.jwt.algorithm=HS256"})
 @Import({TestcontainersConfiguration.class, KafkaTestcontainersConfiguration.class})
 class KafkaTopicIntegrationTest {
@@ -23,8 +23,8 @@ class KafkaTopicIntegrationTest {
     @Test
     void bankTransfersTopic_applicationStarted_hasThreePartitionsAndOneReplica() {
         // when
-        TopicDescription topic = kafkaAdmin.describeTopics(KafkaConfig.BANK_TRANSFERS_TOPIC)
-                .get(KafkaConfig.BANK_TRANSFERS_TOPIC);
+        TopicDescription topic =
+                kafkaAdmin.describeTopics(KafkaConfig.BANK_TRANSFERS_TOPIC).get(KafkaConfig.BANK_TRANSFERS_TOPIC);
 
         // then
         assertThat(topic.partitions()).hasSize(3);

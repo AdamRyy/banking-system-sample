@@ -2,13 +2,7 @@ package com.example.banking;
 
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.JwsAlgorithm;
-import org.springframework.security.oauth2.jwt.JwsHeader;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtClaimValidator;
-import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
-import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.*;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -44,78 +38,91 @@ public final class JwtTestSupport {
     private static final KeyPair RSA_KEYS = generateRsaKeyPair();
     private static final KeyPair OTHER_RSA_KEYS = generateRsaKeyPair();
 
-    private static final JwtEncoder HS256_ENCODER = withSecretKey(hmacKey(HMAC_SECRET))
-            .algorithm(HS256)
-            .build();
-    private static final JwtEncoder OTHER_HS256_ENCODER = withSecretKey(hmacKey(OTHER_HMAC_SECRET))
-            .algorithm(HS256)
-            .build();
-    private static final JwtEncoder RS256_ENCODER = withKeyPair((RSAPublicKey) RSA_KEYS.getPublic(), (RSAPrivateKey) RSA_KEYS.getPrivate())
+    private static final JwtEncoder HS256_ENCODER =
+            withSecretKey(hmacKey(HMAC_SECRET)).algorithm(HS256).build();
+    private static final JwtEncoder OTHER_HS256_ENCODER =
+            withSecretKey(hmacKey(OTHER_HMAC_SECRET)).algorithm(HS256).build();
+    private static final JwtEncoder RS256_ENCODER = withKeyPair(
+                    (RSAPublicKey) RSA_KEYS.getPublic(), (RSAPrivateKey) RSA_KEYS.getPrivate())
             .algorithm(RS256)
             .build();
-    private static final JwtEncoder OTHER_RS256_ENCODER = withKeyPair((RSAPublicKey) OTHER_RSA_KEYS.getPublic(), (RSAPrivateKey) OTHER_RSA_KEYS.getPrivate())
+    private static final JwtEncoder OTHER_RS256_ENCODER = withKeyPair(
+                    (RSAPublicKey) OTHER_RSA_KEYS.getPublic(), (RSAPrivateKey) OTHER_RSA_KEYS.getPrivate())
             .algorithm(RS256)
             .build();
 
-    private JwtTestSupport() {
-    }
+    private JwtTestSupport() {}
 
     public static String tokenFor(long accountId) {
-        return encode(HS256_ENCODER, HS256,
+        return encode(
+                HS256_ENCODER,
+                HS256,
                 claims -> claims.claim("accountId", accountId)
                         .issuedAt(VALID_FROM)
                         .expiresAt(VALID_UNTIL));
     }
 
     public static String expiredTokenFor(long accountId) {
-        return encode(HS256_ENCODER, HS256,
+        return encode(
+                HS256_ENCODER,
+                HS256,
                 claims -> claims.claim("accountId", accountId)
                         .issuedAt(VALID_FROM.minusSeconds(3600))
                         .expiresAt(EXPIRED_AT));
     }
 
     public static String tokenSignedWithOtherKey(long accountId) {
-        return encode(OTHER_HS256_ENCODER, HS256,
+        return encode(
+                OTHER_HS256_ENCODER,
+                HS256,
                 claims -> claims.claim("accountId", accountId)
                         .issuedAt(VALID_FROM)
                         .expiresAt(VALID_UNTIL));
     }
 
     public static String tokenWithAccountId(Object accountId) {
-        return encode(HS256_ENCODER, HS256,
+        return encode(
+                HS256_ENCODER,
+                HS256,
                 claims -> claims.claim("accountId", accountId)
                         .issuedAt(VALID_FROM)
                         .expiresAt(VALID_UNTIL));
     }
 
     public static String tokenWithoutAccountId() {
-        return encode(HS256_ENCODER, HS256,
-                claims -> claims.issuedAt(VALID_FROM)
-                        .expiresAt(VALID_UNTIL));
+        return encode(
+                HS256_ENCODER, HS256, claims -> claims.issuedAt(VALID_FROM).expiresAt(VALID_UNTIL));
     }
 
     public static String tokenWithoutExpiration(long accountId) {
-        return encode(HS256_ENCODER, HS256,
-                claims -> claims.claim("accountId", accountId)
-                        .issuedAt(VALID_FROM));
+        return encode(
+                HS256_ENCODER,
+                HS256,
+                claims -> claims.claim("accountId", accountId).issuedAt(VALID_FROM));
     }
 
     public static String rsaTokenFor(long accountId) {
-        return encode(RS256_ENCODER, RS256,
+        return encode(
+                RS256_ENCODER,
+                RS256,
                 claims -> claims.claim("accountId", accountId)
                         .issuedAt(VALID_FROM)
                         .expiresAt(VALID_UNTIL));
     }
 
     public static String expiredRsaTokenFor(long accountId) {
-        return encode(RS256_ENCODER, RS256,
+        return encode(
+                RS256_ENCODER,
+                RS256,
                 claims -> claims.claim("accountId", accountId)
                         .issuedAt(VALID_FROM.minusSeconds(3600))
                         .expiresAt(EXPIRED_AT));
     }
 
     public static String rsaTokenSignedWithOtherKey(long accountId) {
-        return encode(OTHER_RS256_ENCODER, RS256,
+        return encode(
+                OTHER_RS256_ENCODER,
+                RS256,
                 claims -> claims.claim("accountId", accountId)
                         .issuedAt(VALID_FROM)
                         .expiresAt(VALID_UNTIL));
@@ -134,17 +141,17 @@ public final class JwtTestSupport {
         timestamp.setClock(clock);
         timestamp.setAllowEmptyExpiryClaim(false);
 
-        OAuth2TokenValidator<Jwt> accountId = new JwtClaimValidator<Object>("accountId",
-                value -> value instanceof Number number && number.longValue() > 0);
+        OAuth2TokenValidator<Jwt> accountId = new JwtClaimValidator<>(
+                "accountId", value -> value instanceof Number number && number.longValue() > 0);
 
         return createDefaultWithValidators(timestamp, accountId);
     }
 
-    private static String encode(JwtEncoder encoder, JwsAlgorithm algorithm,
-                                 Consumer<JwtClaimsSet.Builder> claims) {
+    private static String encode(JwtEncoder encoder, JwsAlgorithm algorithm, Consumer<JwtClaimsSet.Builder> claims) {
         JwtClaimsSet.Builder builder = JwtClaimsSet.builder();
         claims.accept(builder);
-        return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(algorithm).build(), builder.build()))
+        return encoder.encode(
+                        JwtEncoderParameters.from(JwsHeader.with(algorithm).build(), builder.build()))
                 .getTokenValue();
     }
 

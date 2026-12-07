@@ -9,5 +9,4 @@ public record TransferCompletedEvent(
         String sourceAccountNumber,
         String targetAccountNumber,
         BigDecimal amount,
-        Instant timestamp
-) {}
+        Instant timestamp) {}
