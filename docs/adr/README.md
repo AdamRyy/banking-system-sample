@@ -12,6 +12,7 @@
 | [0008](0008-postgresql-in-docker.md) | PostgreSQL in Docker, Testcontainers for integration tests |
 | [0009](0009-transfer-events-on-kafka.md) | Transfer events on Kafka, sent after commit |
 | [0010](0010-jwt-account-authorization.md) | JWT authentication and account-scoped authorization |
+| [0011](0011-kafka-topics-in-docker-compose.md) | Kafka topics created by Docker Compose |
 
 To add one, copy the format into `NNNN-short-title.md` using the next number, add it here, and import it
 in `CLAUDE.md`. Don't rewrite an accepted ADR to change a decision: add a new ADR, set the old one's

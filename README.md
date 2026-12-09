@@ -76,14 +76,15 @@ docker compose down                                        # stop and remove the
 ```
 
 Kafka is a single node in KRaft mode (no ZooKeeper) and has no volume, so topics and messages are lost on
-`docker compose down`. The app needs it at startup (it fails fast without a broker) and creates the topic
-`bank-transfers` (3 partitions, replication factor 1) if it's missing.
+`docker compose down`. The one-shot container `banking-kafka-init` creates the topic `bank-transfers` (3 partitions,
+replication factor 1) if it's missing, then exits; `Exited (0)` in `docker compose ps -a` is its normal state. The app
+doesn't create topics, and it fails at startup when the broker or the topic is missing.
 
 ## Kafka UI (browse events in real time)
 
 `docker compose up -d` also starts [Kafka UI](https://github.com/kafbat/kafka-ui) (container `banking-kafka-ui`).
 
-1. `docker compose up -d`, then start the app (`./mvnw spring-boot:run`) so it creates `bank-transfers`.
+1. `docker compose up -d` (this also creates `bank-transfers`), then start the app (`./mvnw spring-boot:run`).
 2. Open http://localhost:8081 (port 8080 is the app) and pick the cluster **local**.
 3. Go to **Topics → bank-transfers → Messages**.
 4. Set the mode dropdown to **Live mode** to watch events arrive as they're produced. Use **Oldest** to see everything

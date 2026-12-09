@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.banking.JwtTestSupport;
 import com.example.banking.KafkaTestcontainersConfiguration;
 import com.example.banking.TestcontainersConfiguration;
-import com.example.banking.config.KafkaConfig;
+import com.example.banking.config.KafkaTopics;
 import com.example.banking.consumer.FraudDetectionConsumer;
 import com.example.banking.event.TransferCompletedEvent;
 import com.example.banking.model.TransferDirection;
@@ -75,7 +75,7 @@ class TransferEventIntegrationTest {
     void subscribe() {
         // Fresh group per test, starting at the end, so each test sees only the records it caused.
         consumer = consumerFactory.createConsumer("test-" + UUID.randomUUID(), null);
-        consumer.subscribe(List.of(KafkaConfig.BANK_TRANSFERS_TOPIC));
+        consumer.subscribe(List.of(KafkaTopics.BANK_TRANSFERS_TOPIC));
         // One poll can return before the group join finishes. Seeking an empty assignment would do nothing,
         // and auto-offset-reset=earliest would then replay older records.
         Instant deadline = Instant.now().plusSeconds(30);
@@ -144,7 +144,7 @@ class TransferEventIntegrationTest {
 
         // then
         ConsumerRecord<String, TransferCompletedEvent> record =
-                KafkaTestUtils.getSingleRecord(consumer, KafkaConfig.BANK_TRANSFERS_TOPIC, Duration.ofSeconds(10));
+                KafkaTestUtils.getSingleRecord(consumer, KafkaTopics.BANK_TRANSFERS_TOPIC, Duration.ofSeconds(10));
         assertThat(record.key()).isEqualTo(SOURCE_ACCOUNT);
         TransferCompletedEvent event = record.value();
         // Other tests in this context commit too, so match the row by amount. Its id is the transferId.
@@ -171,7 +171,7 @@ class TransferEventIntegrationTest {
 
         // then
         TransferCompletedEvent event = KafkaTestUtils.getSingleRecord(
-                        consumer, KafkaConfig.BANK_TRANSFERS_TOPIC, Duration.ofSeconds(10))
+                        consumer, KafkaTopics.BANK_TRANSFERS_TOPIC, Duration.ofSeconds(10))
                 .value();
         // The whole block, because the notification logs the same "Amount: ..." line.
         awaitOutput(

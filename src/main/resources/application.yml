@@ -38,9 +38,9 @@ spring:
   # Kafka from docker-compose.yml (single KRaft broker). Override with SPRING_KAFKA_BOOTSTRAP_SERVERS.
   kafka:
     bootstrap-servers: localhost:9092
-    admin:
-      # Fail startup when the broker is unreachable or the topics can't be created, instead of only logging an error.
-      fail-fast: true
+    listener:
+      # kafka-init in docker-compose.yml creates the topics. Fail startup when one is missing or the broker is down.
+      missing-topics-fatal: true
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
