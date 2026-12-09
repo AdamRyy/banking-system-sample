@@ -1,13 +1,12 @@
 package com.example.banking.consumer;
 
-import com.example.banking.config.KafkaConfig;
+import com.example.banking.config.KafkaTopics;
 import com.example.banking.event.TransferCompletedEvent;
+import java.math.BigDecimal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
-
-import java.math.BigDecimal;
 
 @Slf4j
 @Component
@@ -18,7 +17,7 @@ public class FraudDetectionConsumer {
     static final BigDecimal THRESHOLD = new BigDecimal("10000.00");
 
     // required = false: a tombstone (null value) reaches the guard instead of failing argument resolution.
-    @KafkaListener(topics = KafkaConfig.BANK_TRANSFERS_TOPIC, groupId = GROUP_ID)
+    @KafkaListener(topics = KafkaTopics.BANK_TRANSFERS_TOPIC, groupId = GROUP_ID)
     public void on(@Payload(required = false) TransferCompletedEvent event) {
         // Retrying can't fix a malformed record, so skip it instead of throwing into the error handler.
         if (event == null || event.amount() == null) {

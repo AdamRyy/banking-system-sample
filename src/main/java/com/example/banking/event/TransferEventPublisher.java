@@ -1,6 +1,6 @@
 package com.example.banking.event;
 
-import com.example.banking.config.KafkaConfig;
+import com.example.banking.config.KafkaTopics;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -24,7 +24,7 @@ public class TransferEventPublisher {
     public void on(TransferCompletedEvent event) {
         try {
             kafkaTemplate
-                    .send(KafkaConfig.BANK_TRANSFERS_TOPIC, event.sourceAccountNumber(), event)
+                    .send(KafkaTopics.BANK_TRANSFERS_TOPIC, event.sourceAccountNumber(), event)
                     .whenComplete((_, ex) -> {
                         if (ex != null) {
                             logLost(event, ex);

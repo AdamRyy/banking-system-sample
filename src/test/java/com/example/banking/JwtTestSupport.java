@@ -1,11 +1,12 @@
 package com.example.banking;
 
-import org.springframework.security.oauth2.core.OAuth2TokenValidator;
-import org.springframework.security.oauth2.jose.jws.JwsAlgorithm;
-import org.springframework.security.oauth2.jwt.*;
+import static java.time.Instant.parse;
+import static org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256;
+import static org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256;
+import static org.springframework.security.oauth2.jwt.JwtValidators.createDefaultWithValidators;
+import static org.springframework.security.oauth2.jwt.NimbusJwtEncoder.withKeyPair;
+import static org.springframework.security.oauth2.jwt.NimbusJwtEncoder.withSecretKey;
 
-import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
@@ -14,13 +15,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.function.Consumer;
-
-import static java.time.Instant.parse;
-import static org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256;
-import static org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256;
-import static org.springframework.security.oauth2.jwt.JwtValidators.createDefaultWithValidators;
-import static org.springframework.security.oauth2.jwt.NimbusJwtEncoder.withKeyPair;
-import static org.springframework.security.oauth2.jwt.NimbusJwtEncoder.withSecretKey;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jose.jws.JwsAlgorithm;
+import org.springframework.security.oauth2.jwt.*;
 
 /**
  * Signed tokens for tests. The RSA key pair is generated in memory, so no private key is committed.
@@ -141,8 +140,8 @@ public final class JwtTestSupport {
         timestamp.setClock(clock);
         timestamp.setAllowEmptyExpiryClaim(false);
 
-        OAuth2TokenValidator<Jwt> accountId = new JwtClaimValidator<>(
-                "accountId", value -> value instanceof Number number && number.longValue() > 0);
+        OAuth2TokenValidator<Jwt> accountId =
+                new JwtClaimValidator<>("accountId", value -> value instanceof Number number && number.longValue() > 0);
 
         return createDefaultWithValidators(timestamp, accountId);
     }
