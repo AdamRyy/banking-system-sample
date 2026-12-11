@@ -46,8 +46,8 @@ class AccountRepositoryIntegrationTest {
         Account first = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         Account second = accountRepository.findByAccountNumber(SECOND).orElseThrow();
         assertThat(first.getBalance()).isEqualTo(new BigDecimal("50000.00"));
-        assertThat(second.getBalance()).isEqualTo(new BigDecimal("1000.00"));
-        assertThat(first.getLimits().getRemaining()).isEqualTo(new BigDecimal("20000.00"));
+        assertThat(second.getBalance()).isEqualTo(new BigDecimal("100000.00"));
+        assertThat(first.getLimits().getRemaining()).isEqualTo(new BigDecimal("50000.00"));
     }
 
     @Test
