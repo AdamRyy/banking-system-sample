@@ -1,5 +1,6 @@
 -- Runs on every start (spring.sql.init.mode=always): drop first so the script can run again.
 -- transfer_history goes first because it references accounts.
+DROP TABLE IF EXISTS processed_messages;
 DROP TABLE IF EXISTS transfer_history;
 DROP TABLE IF EXISTS accounts;
 
@@ -25,3 +26,11 @@ CREATE TABLE transfer_history (
 );
 
 CREATE INDEX idx_transfer_history_account_id_executed_at ON transfer_history (account_id, executed_at);
+
+-- One row per (consumer group, message) a consumer has handled, so a redelivered event is skipped.
+CREATE TABLE processed_messages (
+    subscriber_id VARCHAR(64)                 NOT NULL,
+    msg_id        BIGINT                      NOT NULL,
+    processed_at  TIMESTAMP(6) WITH TIME ZONE NOT NULL,
+    CONSTRAINT pk_processed_messages PRIMARY KEY (subscriber_id, msg_id)
+);

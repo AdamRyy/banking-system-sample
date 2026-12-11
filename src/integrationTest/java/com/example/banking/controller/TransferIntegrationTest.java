@@ -76,10 +76,10 @@ class TransferIntegrationTest {
         transfer(1, 2, "100")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.accBalance").value(49900.00))
-                .andExpect(jsonPath("$.remainingLimit").value(19900.00));
+                .andExpect(jsonPath("$.remainingLimit").value(49900.00));
 
         assertThat(balanceOf(1)).isEqualTo(new BigDecimal("49900.00"));
-        assertThat(balanceOf(2)).isEqualTo(new BigDecimal("1100.00"));
+        assertThat(balanceOf(2)).isEqualTo(new BigDecimal("100100.00"));
 
         List<TransferHistory> history = history().stream()
                 .sorted(Comparator.comparing(h -> h.getAccount().getId()))
@@ -103,7 +103,7 @@ class TransferIntegrationTest {
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/limits")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.used").value(100.00))
-                .andExpect(jsonPath("$.remaining").value(19900.00));
+                .andExpect(jsonPath("$.remaining").value(49900.00));
     }
 
     @Test
@@ -201,6 +201,13 @@ class TransferIntegrationTest {
 
     @Test
     void transfer_insufficientFunds_leavesBothAccountsUnchanged() throws Exception {
+        // given
+        // Seed balances are at least the daily limit, which is checked first, so lower the balance below it.
+        // The test transaction rolls this back.
+        entityManager
+                .createNativeQuery("UPDATE accounts SET balance = 1000.00 WHERE id = 2")
+                .executeUpdate();
+
         // when & then
         transfer(2, 1, "1000.01")
                 .andExpect(status().isUnprocessableContent())

@@ -10,9 +10,12 @@ import com.example.banking.KafkaTestcontainersConfiguration;
 import com.example.banking.TestcontainersConfiguration;
 import com.example.banking.config.KafkaTopics;
 import com.example.banking.consumer.FraudDetectionConsumer;
+import com.example.banking.consumer.NotificationConsumer;
 import com.example.banking.event.TransferCompletedEvent;
+import com.example.banking.model.ProcessedMessageId;
 import com.example.banking.model.TransferDirection;
 import com.example.banking.model.TransferHistory;
+import com.example.banking.repository.ProcessedMessageRepository;
 import com.example.banking.repository.TransferHistoryRepository;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -70,6 +73,9 @@ class TransferEventIntegrationTest {
 
     @Autowired
     private KafkaAdmin kafkaAdmin;
+
+    @Autowired
+    private ProcessedMessageRepository processedMessageRepository;
 
     @BeforeEach
     void subscribe() {
@@ -132,6 +138,17 @@ class TransferEventIntegrationTest {
         }
     }
 
+    /** Each consumer group commits its own processed_messages row in the listener's transaction. */
+    private void awaitMarkedProcessed(String groupId, long transferId) throws InterruptedException {
+        Instant deadline = Instant.now().plusSeconds(30);
+        while (!processedMessageRepository.existsById(new ProcessedMessageId(groupId, transferId))) {
+            assertThat(Instant.now())
+                    .as("%s didn't mark transfer %d as processed within 30s", groupId, transferId)
+                    .isBefore(deadline);
+            Thread.sleep(200);
+        }
+    }
+
     /** Ends at the line break, so transfer 1 doesn't match "Transfer ID: 13". */
     private static String fraudAlertFor(long transferId) {
         return "Transfer ID: " + transferId + "\n";
@@ -162,6 +179,8 @@ class TransferEventIntegrationTest {
         awaitOutput(output, "Transfer " + event.transferId() + " completed.");
         awaitProcessed(record);
         assertThat(output.getOut()).doesNotContain(fraudAlertFor(event.transferId())); // below the fraud threshold
+        awaitMarkedProcessed(NotificationConsumer.GROUP_ID, event.transferId());
+        awaitMarkedProcessed(FraudDetectionConsumer.GROUP_ID, event.transferId()); // marked even without an alert
     }
 
     @Test
