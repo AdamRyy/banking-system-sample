@@ -30,7 +30,20 @@
 		<java.version>25</java.version>
 		<spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
 		<palantir-java-format.version>2.103.0</palantir-java-format.version>
+		<!-- 1.11.x is built on Spring Boot 4.1; 2.x needs Boot 4.2 -->
+		<namastack-outbox.version>1.11.1</namastack-outbox.version>
 	</properties>
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>io.namastack</groupId>
+				<artifactId>namastack-outbox-bom</artifactId>
+				<version>${namastack-outbox.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -51,6 +64,14 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-kafka</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.namastack</groupId>
+			<artifactId>namastack-outbox-starter-jdbc</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.namastack</groupId>
+			<artifactId>namastack-outbox-kafka</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.postgresql</groupId>

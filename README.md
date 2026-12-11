@@ -91,8 +91,10 @@ doesn't create topics, and it fails at startup when the broker or the topic is m
    already in the topic. Click a row to see its value, key, headers, partition and offset.
 5. Optional: filter with the search box, or pick one partition.
 
-Every successful transfer publishes a `TransferCompletedEvent` as JSON, keyed by the source account number, once the
-database transaction has committed. A rejected transfer (404, 422, 409) publishes nothing. With Live mode open, send
+Every successful transfer publishes a `TransferCompletedEvent` as JSON, keyed by the source account number. The event
+is first stored in the `outbox_record` table in the transfer's database transaction, and a background relay sends it
+to Kafka a moment later (within ~2 s), retrying until the broker accepts it (transactional outbox, ADR 0013). A
+rejected transfer (404, 422, 409) publishes nothing. With Live mode open, send
 the example request from above and the event appears:
 
 ```json

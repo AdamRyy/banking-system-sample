@@ -7,11 +7,11 @@ import com.example.banking.model.Account;
 import com.example.banking.model.TransferDirection;
 import com.example.banking.model.TransferHistory;
 import com.example.banking.repository.TransferHistoryRepository;
+import io.namastack.outbox.Outbox;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +22,7 @@ public class TransferService {
     private final AccountService accountService;
     private final TransferHistoryRepository transferHistoryRepository;
     private final Clock clock;
-    private final ApplicationEventPublisher eventPublisher;
+    private final Outbox outbox;
 
     /**
      * One transaction: both balances change or neither does. There is no save() call, because
@@ -42,10 +42,12 @@ public class TransferService {
                 outgoing,
                 target.recordTransfer(source.getAccountNumber(), request.amount(), now, TransferDirection.INCOMING)));
 
-        // Not sent yet: TransferEventPublisher forwards it to Kafka only after commit.
+        // Stored in the outbox in this transaction, so it exists exactly when the transfer commits. The relay sends
+        // it to Kafka later, keyed by the source account so one account's events keep their order.
         // There's no transfer entity, so the OUTGOING row's id (set by the IDENTITY insert) identifies the transfer.
-        eventPublisher.publishEvent(new TransferCompletedEvent(
-                outgoing.getId(), source.getAccountNumber(), target.getAccountNumber(), outgoing.getAmount(), now));
+        TransferCompletedEvent event = new TransferCompletedEvent(
+                outgoing.getId(), source.getAccountNumber(), target.getAccountNumber(), outgoing.getAmount(), now);
+        outbox.schedule(event, event.sourceAccountNumber());
         return TransferResponse.from(request, source);
     }
 }

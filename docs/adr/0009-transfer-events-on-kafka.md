@@ -1,6 +1,6 @@
 # 0009. Transfer events on Kafka, sent after commit
 
-Status: Accepted
+Status: Superseded by 0013
 Date: 2026-11-20
 
 ## Context
