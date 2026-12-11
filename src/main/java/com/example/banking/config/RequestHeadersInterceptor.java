@@ -39,14 +39,10 @@ public class RequestHeadersInterceptor implements HandlerInterceptor {
         authorizeAccountAccess(request, accountId, handler);
 
         String correlationId = correlationIdOf(request);
-        if (correlationId != null) {
-            response.setHeader(CORRELATION_ID, correlationId);
-        }
-
-        if (!StringUtils.hasText(correlationId)) {
+        if (correlationId == null) {
             throw new MissingCorrelationIdException();
         }
-
+        response.setHeader(CORRELATION_ID, correlationId);
         return true;
     }
 

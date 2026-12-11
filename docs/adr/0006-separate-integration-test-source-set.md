@@ -1,6 +1,6 @@
 # 0006. Separate source set for integration tests
 
-Status: Accepted
+Status: Superseded by 0014
 Date: 2026-11-16
 Supersedes: 0005
 

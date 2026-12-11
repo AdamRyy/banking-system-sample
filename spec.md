@@ -30,6 +30,24 @@ Three test source roots under `src/test`, packages unchanged (package-private he
 - **Mocks isolate dependencies.** Don't use them to verify every call. Verify an interaction (`verify(...)`) only when that interaction is the behaviour under test, e.g. that an event is published.
 - **Integration tests that check a commit or rollback must not be `@Transactional`.** Read the result in a new transaction, e.g. via `TransactionTemplate` or a fresh repository call. Clean up with `@DirtiesContext` or by deleting the data.
 - **No `Thread.sleep()` in tests.** Wait for async results with Awaitility.
+- **Unit test classes don't overlap.** A rule is tested only in the unit test of the class that owns it. Balance, limit, accumulation,
+  daily reset and zone rules belong only in `AccountTest` / `LimitsTest`. `TransferServiceTest` tests only orchestration: response mapping,
+  both accounts changed, history rows, the outbox event, unknown source/target (target looked up before the debit), and ONE rejection test
+  (domain exception → no history, no event, target not credited). Delete its overlapping tests (`transfer_amountAboveBalance_*`,
+  `transfer_amountAboveRemainingLimit_*`, `transfer_consecutiveTransfers_*`, `transfer_limitUsedYesterday_*`,
+  `transfer_validRequest_creditsTargetWithoutUsingItsLimit`), after moving any scenario that `AccountTest` / `LimitsTest` lack.
+- **No overlap across layers either.** All cases of a rule live in its owner's test. Every other layer keeps at most ONE case that proves
+  the wiring. Prune the existing overlaps:
+  - JWT rules belong to `JwtConfigTest`. In `RequestHeadersInterceptorTest`, delete `request_expiredToken_*`, `request_tokenSignedWithAnotherKey_*`,
+    `request_tokenWithoutAccountId_*` and `request_tokenWithoutExpiration_*` (keep missing/invalid Authorization → 401 with challenge).
+    In `RsaRequestHeadersInterceptorTest`, keep only `request_validRsaToken_isAccepted`.
+  - `/{accountId}` ownership belongs to `RequestHeadersInterceptorTest`. Delete `AccountControllerTest.getLimits_accountIdNotMatchingToken_*`.
+  - Amount digit limits belong to `TransferRequestValidationTest`. Delete `TransferControllerTest.create_amountOutsideDigitLimits_*`.
+  - `TransferIntegrationTest` keeps only what needs the full context: `getTransfers_anyPage_runsFixedNumberOfQueries` and one 403 case through
+    the real filter chain. Delete its transfer, sort, unknown-account and history-page tests (covered by `TransferServiceIntegrationTest`,
+    the rollback test, `TransferHistoryIntegrationTest` and `TransferE2ETest`).
+  - Kafka integration tests use one representative amount per consumer. The fraud threshold boundaries stay in `FraudDetectionConsumerTest`.
+  - The identical malformed-record tests in both consumer unit tests are not overlap: each consumer has its own copy of the guard.
 
 ## Test layers
 
@@ -46,7 +64,8 @@ Three test source roots under `src/test`, packages unchanged (package-private he
 ### 1. Transfer request validation
 
 - **Web slice:** malformed input (missing fields, wrong types, bad JSON) returns 400 with the error format from ADR 0002. Approach: black-box.
-  Existing: `TransferControllerTest.create_invalidRequest_*`, `create_malformedJson_*`. Add only the missing cases.
+  Existing: `TransferControllerTest.create_invalidRequest_*`, `create_malformedJson_*`. One case per kind of input error (missing field, wrong type, bad JSON);
+  no rule boundaries here, those stay in `TransferRequestValidationTest`.
 - **Unit:** business rules on the request, e.g. source == target. Approach: black-box.
   Existing: `TransferRequestValidationTest`. Check it covers the boundaries of every rule.
 
@@ -54,7 +73,7 @@ Three test source roots under `src/test`, packages unchanged (package-private he
 
 - **Unit:** the limit rule with a fixed `Clock`. Approach: black-box, boundary values taken from the requirement.
   Scenarios: amount exactly equal to the remaining limit (allowed), limit + 0.01 (rejected), several transfers that add up past the limit, the day boundary (last instant of a day vs first instant of the next), and the time zone of the clock.
-  Existing: `LimitsTest`, `AccountTest`, `TransferServiceTest.transfer_consecutiveTransfers_*`, `transfer_limitUsedYesterday_*`. Fill gaps only.
+  Existing: `LimitsTest`, `AccountTest` (the `TransferServiceTest` limit tests move here or are deleted, see Ground rules). Fill gaps only.
   Time zone: `Limits` ends the window at midnight of the clock's zone, and production uses `Clock.systemUTC()`. Test a UTC clock,
   a `Europe/Warsaw` clock (window ends at local midnight) and a DST-change day. No code change. Report "the limit day is UTC, not Polish local time" as a mismatch.
 - **Integration with DB:** the used limit is persisted and accumulates across transfers in separate transactions. It resets on the next day after a reload. Approach: grey-box.
@@ -62,7 +81,7 @@ Three test source roots under `src/test`, packages unchanged (package-private he
 
 ### 3. Transfer execution (balance update)
 
-- **Unit (`TransferServiceTest`):** debit and credit of both balances, use of the limit, and that a `TransferCompletedEvent` is published. Approach: black-box on the results, with one white-box element: verifying that the event was published.
+- **Unit (`TransferServiceTest`):** orchestration only (see Ground rules): both accounts changed, history rows, and that a `TransferCompletedEvent` is scheduled in the outbox. The debit/credit/limit arithmetic is in `AccountTest` / `LimitsTest`. Approach: black-box on the results, with one white-box element: verifying `outbox.schedule(...)`.
 - **Integration with DB (service level, not through HTTP):** call `TransferService.transfer` against real PostgreSQL. In a new transaction, check both balances, the used limit and both history rows (OUTGOING and INCOMING). New class, e.g. `TransferServiceIntegrationTest`. Approach: black-box.
 
 ### 4. Transaction history
@@ -112,5 +131,5 @@ and the relay sends to `bank-transfers`. The consumers are idempotent via `proce
 - No `Thread.sleep()` remains in tests.
 - `./mvnw spotless:apply` was run and `./mvnw verify` passes.
 - Tests are in the new three-root layout, with the new ADR and CLAUDE.md updated.
-- The PR description lists: the tests added per feature, the existing tests extended, the tests moved, and the two mismatches found
+- The PR description lists: the tests added per feature, the existing tests extended, the tests moved, the tests deleted as overlap (each with the test that owns the rule), and the two mismatches found
   (daily limit stored on `accounts` rather than summed from history; the limit day is UTC, not Polish local time).
