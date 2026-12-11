@@ -53,16 +53,12 @@ public class JwtConfig {
                                 .build(),
                         clock);
             }
-            default -> throw new IllegalStateException("Unsupported JWT algorithm: " + algorithm);
+            default -> throw new IllegalStateException("JWT_ALGORITHM must be HS256 or RS256, got: " + algorithm);
         };
     }
 
     private static String normalizeAlgorithm(String algorithm) {
-        var normalized = algorithm == null ? "" : algorithm.trim().toUpperCase(ROOT);
-        if (!normalized.equals("HS256") && !normalized.equals("RS256")) {
-            throw new IllegalStateException("JWT_ALGORITHM must be HS256 or RS256, got: " + algorithm);
-        }
-        return normalized;
+        return algorithm == null ? "" : algorithm.trim().toUpperCase(ROOT);
     }
 
     private static SecretKey hmacKey(String base64Secret) {
