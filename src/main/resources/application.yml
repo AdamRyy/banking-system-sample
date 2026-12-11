@@ -47,8 +47,8 @@ spring:
       acks: all   # wait for all in-sync replicas (only one here, but the right setting for production)
       properties:
         enable.idempotence: true              # the broker drops duplicates caused by producer retries
-        # send() runs on the request thread after commit; when the broker is down it waits up to this long
-        # for metadata (default 60s), and that delays the HTTP response.
+        # The outbox relay's send() waits this long for metadata when the broker is down (default 60s), then
+        # fails and the outbox retries it later. Short, so a relay thread isn't stuck on one record.
         max.block.ms: 5000
         spring.json.add.type.headers: false   # the JSON is the contract, not a Java class name in a header
     # Shared by every @KafkaListener. Each listener sets its own groupId; this group-id is only the fallback.
@@ -64,6 +64,25 @@ spring:
         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
         spring.json.value.default.type: com.example.banking.event.TransferCompletedEvent
         spring.json.use.type.headers: false
+
+# Transactional outbox (ADR 0013): TransferService stores the event in outbox_record in the transfer's transaction,
+# and a background relay sends it to Kafka through Boot's KafkaTemplate.
+namastack:
+  outbox:
+    jdbc:
+      schema-initialization:
+        enabled: false   # schema.sql owns the outbox tables too
+    retry:
+      policy: exponential
+      # The library has no "unlimited"; at a 1-minute cap this means never give up, so no event is dropped.
+      max-retries: 2147483647
+      exponential:
+        initial-delay: 1s
+        max-delay: 1m
+        multiplier: 2.0
+    processing:
+      stop-on-first-failure: true      # a failing event holds back later events with the same key (account)
+      delete-completed-records: true   # the table holds only events not yet sent
 
 # JWT settings come from .env; there are no defaults here.
 app:

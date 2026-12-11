@@ -45,7 +45,8 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Not @Transactional on purpose: a test transaction rolls back, so AFTER_COMMIT would never fire.
+ * Not @Transactional on purpose: a test transaction rolls back, so the outbox row would never become visible
+ * to the relay and nothing would reach Kafka.
  * The transfers really commit, so @DirtiesContext throws this context (and its Postgres) away afterwards
  * instead of letting other tests reuse the changed balances.
  */
