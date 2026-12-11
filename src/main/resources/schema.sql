@@ -1,5 +1,9 @@
 -- Runs on every start (spring.sql.init.mode=always): drop first so the script can run again.
 -- transfer_history goes first because it references accounts.
+DROP TABLE IF EXISTS outbox_record;
+DROP TABLE IF EXISTS outbox_instance;
+DROP TABLE IF EXISTS outbox_partition;
+DROP TABLE IF EXISTS processed_messages;
 DROP TABLE IF EXISTS transfer_history;
 DROP TABLE IF EXISTS accounts;
 
@@ -25,3 +29,60 @@ CREATE TABLE transfer_history (
 );
 
 CREATE INDEX idx_transfer_history_account_id_executed_at ON transfer_history (account_id, executed_at);
+
+-- One row per (consumer group, message) a consumer has handled, so a redelivered event is skipped.
+CREATE TABLE processed_messages (
+    subscriber_id VARCHAR(64)                 NOT NULL,
+    msg_id        BIGINT                      NOT NULL,
+    processed_at  TIMESTAMP(6) WITH TIME ZONE NOT NULL,
+    CONSTRAINT pk_processed_messages PRIMARY KEY (subscriber_id, msg_id)
+);
+
+-- Transactional outbox (Namastack Outbox, ADR 0013). Copied from the library's schema/postgres/outbox-tables.sql
+-- of the version in pom.xml; its own schema initialization is off. Re-sync on a library upgrade.
+-- Events waiting to be sent to Kafka; a row is deleted once Kafka acknowledged it.
+CREATE TABLE outbox_record (
+    id             VARCHAR(255)             NOT NULL,
+    status         VARCHAR(20)              NOT NULL,
+    record_key     VARCHAR(255)             NOT NULL,
+    record_type    VARCHAR(255)             NOT NULL,
+    payload        TEXT                     NOT NULL,
+    context        TEXT,
+    created_at     TIMESTAMP WITH TIME ZONE NOT NULL,
+    completed_at   TIMESTAMP WITH TIME ZONE,
+    failure_count  INT                      NOT NULL,
+    failure_reason VARCHAR(1000),
+    next_retry_at  TIMESTAMP WITH TIME ZONE NOT NULL,
+    partition_no   INTEGER                  NOT NULL,
+    handler_id     VARCHAR(1000)            NOT NULL,
+    PRIMARY KEY (id)
+);
+
+-- Running app instances and which of them owns which of the outbox partitions.
+CREATE TABLE outbox_instance (
+    instance_id    VARCHAR(255) PRIMARY KEY,
+    hostname       VARCHAR(255)             NOT NULL,
+    port           INTEGER                  NOT NULL,
+    status         VARCHAR(50)              NOT NULL,
+    started_at     TIMESTAMP WITH TIME ZONE NOT NULL,
+    last_heartbeat TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at     TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at     TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+CREATE TABLE outbox_partition (
+    partition_number INTEGER PRIMARY KEY,
+    instance_id      VARCHAR(255),
+    version          BIGINT                   NOT NULL DEFAULT 0,
+    updated_at       TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+CREATE INDEX idx_outbox_record_record_key_created ON outbox_record (record_key, created_at);
+CREATE INDEX idx_outbox_record_partition_status_retry ON outbox_record (partition_no, status, next_retry_at);
+CREATE INDEX idx_outbox_record_status_retry ON outbox_record (status, next_retry_at);
+CREATE INDEX idx_outbox_record_status ON outbox_record (status);
+CREATE INDEX idx_outbox_record_record_key_completed_created ON outbox_record (record_key, completed_at, created_at);
+CREATE INDEX idx_outbox_instance_status_heartbeat ON outbox_instance (status, last_heartbeat);
+CREATE INDEX idx_outbox_instance_last_heartbeat ON outbox_instance (last_heartbeat);
+CREATE INDEX idx_outbox_instance_status ON outbox_instance (status);
+CREATE INDEX idx_outbox_partition_instance_id ON outbox_partition (instance_id);

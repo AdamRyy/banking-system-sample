@@ -3,6 +3,7 @@ package com.example.banking.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -21,6 +22,7 @@ import com.example.banking.model.TransferDirection;
 import com.example.banking.model.TransferHistory;
 import com.example.banking.repository.AccountRepository;
 import com.example.banking.repository.TransferHistoryRepository;
+import io.namastack.outbox.Outbox;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -35,7 +37,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** No transaction here: commit and rollback are covered by TransferIntegrationTest. */
@@ -51,7 +52,7 @@ class TransferServiceTest {
     private TransferHistoryRepository transferHistoryRepository;
 
     @Mock
-    private ApplicationEventPublisher eventPublisher;
+    private Outbox outbox;
 
     private TransferService transferService;
     private Account source;
@@ -63,7 +64,7 @@ class TransferServiceTest {
                 new AccountService(accountRepository),
                 transferHistoryRepository,
                 Clock.fixed(NOW, ZoneOffset.UTC),
-                eventPublisher);
+                outbox);
     }
 
     /** Dirty checking persists account changes, so the service must never save() an account explicitly. */
@@ -149,7 +150,7 @@ class TransferServiceTest {
     }
 
     @Test
-    void transfer_validRequest_publishesTransferCompletedEvent() {
+    void transfer_validRequest_schedulesTransferCompletedEventKeyedBySourceAccount() {
         // given
         givenAccounts("5000");
         // Stand in for the IDENTITY insert, which sets the ids during saveAll.
@@ -166,7 +167,7 @@ class TransferServiceTest {
 
         // then
         ArgumentCaptor<TransferCompletedEvent> captor = ArgumentCaptor.forClass(TransferCompletedEvent.class);
-        verify(eventPublisher).publishEvent(captor.capture());
+        verify(outbox).schedule(captor.capture(), eq(source.getAccountNumber()));
         TransferCompletedEvent event = captor.getValue();
         assertThat(event.transferId()).isEqualTo(41L); // the OUTGOING row's id
         assertThat(event.sourceAccountNumber()).isEqualTo(source.getAccountNumber());
@@ -186,7 +187,7 @@ class TransferServiceTest {
 
         assertSource("5000.00", "10000.00");
         assertThat(target.getBalance()).isEqualTo(new BigDecimal("1000.00"));
-        verifyNoInteractions(transferHistoryRepository, eventPublisher);
+        verifyNoInteractions(transferHistoryRepository, outbox);
     }
 
     @Test
@@ -200,7 +201,7 @@ class TransferServiceTest {
                 .hasMessage("Account 1 has insufficient funds: requested 600.00, available 500.00");
         assertSource("500.00", "10000.00");
         assertThat(target.getBalance()).isEqualTo(new BigDecimal("1000.00"));
-        verifyNoInteractions(transferHistoryRepository, eventPublisher);
+        verifyNoInteractions(transferHistoryRepository, outbox);
     }
 
     @Test
@@ -211,7 +212,7 @@ class TransferServiceTest {
         // when & then
         assertThatThrownBy(() -> transferService.transfer(new TransferRequest(3L, 1L, new BigDecimal("10"))))
                 .isInstanceOf(AccountNotFoundException.class);
-        verifyNoInteractions(transferHistoryRepository, eventPublisher);
+        verifyNoInteractions(transferHistoryRepository, outbox);
     }
 
     @Test
@@ -226,7 +227,7 @@ class TransferServiceTest {
                 .isInstanceOf(AccountNotFoundException.class)
                 .hasMessage("Account with id 3 not found");
         assertSource("5000.00", "10000.00");
-        verifyNoInteractions(transferHistoryRepository, eventPublisher);
+        verifyNoInteractions(transferHistoryRepository, outbox);
     }
 
     @Test
@@ -257,7 +258,7 @@ class TransferServiceTest {
                 new AccountService(accountRepository),
                 transferHistoryRepository,
                 Clock.fixed(NOW.minus(1, ChronoUnit.DAYS), ZoneOffset.UTC),
-                eventPublisher);
+                outbox);
         yesterday.transfer(request("9000"));
         assertSource("11000.00", "1000.00");
 
