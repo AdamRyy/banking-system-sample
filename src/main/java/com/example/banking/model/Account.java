@@ -11,6 +11,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -41,9 +42,11 @@ public class Account {
     @Column(name = "account_number", length = ACCOUNT_NUMBER_LENGTH, nullable = false, unique = true)
     private String accountNumber;
 
+    @NotNull
     @Column(precision = 17, scale = MoneyUtils.SCALE, nullable = false)
     private BigDecimal balance;
 
+    @Valid
     @Embedded
     private Limits limits;
 

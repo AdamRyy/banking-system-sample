@@ -32,8 +32,8 @@ spring:
     show-sql: true
     properties:
       # hibernate.format_sql: true
-      # Logs per-session stats (e.g. "N JDBC statements executed"), handy for spotting N+1 selects.
-      hibernate.generate_statistics: true
+      # Per-session stats (e.g. "N JDBC statements executed") help spot N+1 selects; turn on locally when needed:
+      # hibernate.generate_statistics: true
 
   # Kafka from docker-compose.yml (single KRaft broker). Override with SPRING_KAFKA_BOOTSTRAP_SERVERS.
   kafka:

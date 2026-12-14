@@ -124,5 +124,5 @@ Spotless. `./mvnw verify` fails on unformatted code.
 ./mvnw spotless:check   # only report violations
 ```
 
-In IntelliJ, install the palantir-java-format plugin and enable it (disable google-java-format if it's on), so
+In IntelliJ, install the palantir-java-format plugin and enable it, so
 Reformat Code gives the same result as Spotless.

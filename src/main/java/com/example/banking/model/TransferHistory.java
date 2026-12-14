@@ -53,6 +53,7 @@ public class TransferHistory {
     private BigDecimal amount;
 
     // "timestamp" is a SQL keyword, so the column is named executed_at.
+    @NotNull
     @Column(name = "executed_at", nullable = false)
     private Instant timestamp;
 

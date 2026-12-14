@@ -18,9 +18,11 @@ import lombok.Getter;
 @Getter
 public class Limits {
 
+    @NotNull
     @Column(name = "daily_limit_transfer", precision = 17, scale = MoneyUtils.SCALE, nullable = false)
     private BigDecimal limit;
 
+    @NotNull
     @Column(name = "daily_limit_used", precision = 17, scale = MoneyUtils.SCALE, nullable = false)
     private BigDecimal used;
 

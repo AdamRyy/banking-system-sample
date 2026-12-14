@@ -23,7 +23,7 @@ public class NotificationConsumer {
     private final Clock clock;
 
     // required = false: a tombstone (null value) reaches the guard instead of failing argument resolution.
-    @KafkaListener(id = "notification", topics = KafkaTopics.BANK_TRANSFERS_TOPIC, groupId = GROUP_ID)
+    @KafkaListener(topics = KafkaTopics.BANK_TRANSFERS_TOPIC, groupId = GROUP_ID)
     @Transactional
     public void on(@Payload(required = false) TransferCompletedEvent event) {
         // Retrying can't fix a malformed record, so skip it instead of throwing into the error handler.
