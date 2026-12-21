@@ -11,7 +11,7 @@ redelivery hands the same `TransferCompletedEvent` to a consumer again, and each
 ## Decision
 - Table `processed_messages`, primary key `(subscriber_id, msg_id)`, plus `processed_at` set from the app's
   `Clock`. `subscriber_id` is the consumer's group id (`NotificationConsumer.GROUP_ID`,
-  `FraudDetectionConsumer.GROUP_ID`), `msg_id` is the event's `transferId`. No FK to `transfer_history`: the
+  `FraudDetectionConsumer.GROUP_ID`), `msg_id` is the event's `transferId`. No FK to `transfer_history.transfer_id`: the
   consumers stand for other services.
 - Each listener method is `@Transactional` and **inserts the marker first**, through
   `ProcessedMessageRepository.insertIfAbsent` (`INSERT ... ON CONFLICT DO NOTHING`, `Propagation.MANDATORY`).

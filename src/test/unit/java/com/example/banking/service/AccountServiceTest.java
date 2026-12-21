@@ -38,6 +38,15 @@ class AccountServiceTest {
     }
 
     @Test
+    void save_account_delegatesToRepository() {
+        // given
+        when(accountRepository.save(account)).thenReturn(account);
+
+        // when & then
+        assertThat(accountService.save(account)).isSameAs(account);
+    }
+
+    @Test
     void getLimits_existingAccount_returnsLimits() {
         // given
         when(accountRepository.findById(1L)).thenReturn(Optional.of(account));

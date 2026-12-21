@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -56,6 +57,36 @@ class TransferHistoryServiceTest {
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
         verify(transferHistoryRepository).findByAccountId(eq(1L), captor.capture());
         return captor.getValue();
+    }
+
+    @Test
+    void save_transfer_buildsOutgoingAndIncomingRowsAndDelegatesToRepository() {
+        // given
+        Account target = new Account(2L, "65432109876543210987654321", new BigDecimal("1000"), new Limits());
+
+        // when
+        transferHistoryService.save(41L, account, target, new BigDecimal("100.5"), NOW);
+
+        // then
+        ArgumentCaptor<TransferHistory> captor = ArgumentCaptor.forClass(TransferHistory.class);
+        verify(transferHistoryRepository, times(2)).save(captor.capture());
+        var histories = captor.getAllValues();
+
+        TransferHistory outgoing = histories.get(0);
+        assertThat(outgoing.getTransferId()).isEqualTo(41L);
+        assertThat(outgoing.getAccount()).isSameAs(account);
+        assertThat(outgoing.getCounterpartyAccountNumber()).isEqualTo(target.getAccountNumber());
+        assertThat(outgoing.getAmount()).isEqualTo(new BigDecimal("100.50"));
+        assertThat(outgoing.getTimestamp()).isEqualTo(NOW);
+        assertThat(outgoing.getDirection()).isEqualTo(TransferDirection.OUTGOING);
+
+        TransferHistory incoming = histories.get(1);
+        assertThat(incoming.getTransferId()).isEqualTo(41L);
+        assertThat(incoming.getAccount()).isSameAs(target);
+        assertThat(incoming.getCounterpartyAccountNumber()).isEqualTo(account.getAccountNumber());
+        assertThat(incoming.getAmount()).isEqualTo(new BigDecimal("100.50"));
+        assertThat(incoming.getTimestamp()).isEqualTo(NOW);
+        assertThat(incoming.getDirection()).isEqualTo(TransferDirection.INCOMING);
     }
 
     @Test
@@ -119,8 +150,8 @@ class TransferHistoryServiceTest {
     @Test
     void getTransferHistory_existingAccount_mapsPageToDtosAndKeepsTotals() {
         // given
-        TransferHistory history = account.recordTransfer(
-                "65432109876543210987654321", new BigDecimal("100"), NOW, TransferDirection.OUTGOING);
+        TransferHistory history = new TransferHistory(
+                41L, account, "65432109876543210987654321", new BigDecimal("100"), NOW, TransferDirection.OUTGOING);
         PageRequest request = PageRequest.of(0, 1);
         when(accountRepository.existsById(1L)).thenReturn(true);
         when(transferHistoryRepository.findByAccountId(eq(1L), any()))

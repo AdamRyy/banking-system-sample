@@ -16,7 +16,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -71,12 +70,6 @@ public class Account {
         }
         balance = balance.subtract(amount);
         limits.use(amount);
-    }
-
-    /** The only way to create a TransferHistory for this account. */
-    public TransferHistory recordTransfer(
-            String counterpartyAccountNumber, BigDecimal amount, Instant timestamp, TransferDirection direction) {
-        return new TransferHistory(this, counterpartyAccountNumber, amount, timestamp, direction);
     }
 
     /** Incoming money: no limit applies, limits only cap outgoing transfers. */
