@@ -16,25 +16,19 @@ import com.example.banking.exception.AccountNotFoundException;
 import com.example.banking.exception.InsufficientFundsException;
 import com.example.banking.model.Account;
 import com.example.banking.model.Limits;
-import com.example.banking.model.TransferDirection;
-import com.example.banking.model.TransferHistory;
 import com.example.banking.repository.AccountRepository;
-import com.example.banking.repository.TransferHistoryRepository;
 import io.namastack.outbox.Outbox;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Orchestration only: the balance and limit rules belong to AccountTest and LimitsTest (ADR 0014).
@@ -49,7 +43,10 @@ class TransferServiceTest {
     private AccountRepository accountRepository;
 
     @Mock
-    private TransferHistoryRepository transferHistoryRepository;
+    private TransferHistoryService transferHistoryService;
+
+    @Mock
+    private TransferIdGenerator transferIdGenerator;
 
     @Mock
     private Outbox outbox;
@@ -62,15 +59,10 @@ class TransferServiceTest {
     void setUp() {
         transferService = new TransferService(
                 new AccountService(accountRepository),
-                transferHistoryRepository,
+                transferHistoryService,
+                transferIdGenerator,
                 Clock.fixed(NOW, ZoneOffset.UTC),
                 outbox);
-    }
-
-    /** Dirty checking persists account changes, so the service must never save() an account explicitly. */
-    @AfterEach
-    void noExplicitSave() {
-        verify(accountRepository, never()).save(any());
     }
 
     private void givenAccounts(String sourceBalance) {
@@ -78,6 +70,10 @@ class TransferServiceTest {
         target = new Account(2L, "65432109876543210987654321", new BigDecimal("1000"), new Limits());
         when(accountRepository.findById(1L)).thenReturn(Optional.of(source));
         when(accountRepository.findById(2L)).thenReturn(Optional.of(target));
+    }
+
+    private void givenTransferId(long transferId) {
+        when(transferIdGenerator.next()).thenReturn(transferId);
     }
 
     private static TransferRequest request(String amount) {
@@ -88,6 +84,7 @@ class TransferServiceTest {
     void transfer_validRequest_debitsSourceCreditsTargetAndReturnsSourceState() {
         // given
         givenAccounts("5000");
+        givenTransferId(41L);
 
         // when
         TransferResponse response = transferService.transfer(request("100.5"));
@@ -102,50 +99,28 @@ class TransferServiceTest {
         assertThat(response.amount()).isEqualTo(new BigDecimal("100.50"));
         assertThat(response.accBalance()).isEqualTo(new BigDecimal("4899.50"));
         assertThat(response.remainingLimit()).isEqualTo(new BigDecimal("9899.50"));
+        verify(accountRepository).save(source);
+        verify(accountRepository).save(target);
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void transfer_validRequest_recordsOutgoingAndIncomingHistory() {
         // given
         givenAccounts("5000");
+        givenTransferId(41L);
 
         // when
         transferService.transfer(request("100.5"));
 
         // then
-        ArgumentCaptor<List<TransferHistory>> captor = ArgumentCaptor.forClass(List.class);
-        verify(transferHistoryRepository).saveAll(captor.capture());
-        List<TransferHistory> rows = captor.getValue();
-        assertThat(rows).hasSize(2);
-
-        TransferHistory outgoing = rows.getFirst();
-        assertThat(outgoing.getAccount()).isSameAs(source);
-        assertThat(outgoing.getDirection()).isEqualTo(TransferDirection.OUTGOING);
-        assertThat(outgoing.getCounterpartyAccountNumber()).isEqualTo(target.getAccountNumber());
-        assertThat(outgoing.getAmount()).isEqualTo(new BigDecimal("100.50"));
-        assertThat(outgoing.getTimestamp()).isEqualTo(NOW);
-
-        TransferHistory incoming = rows.get(1);
-        assertThat(incoming.getAccount()).isSameAs(target);
-        assertThat(incoming.getDirection()).isEqualTo(TransferDirection.INCOMING);
-        assertThat(incoming.getCounterpartyAccountNumber()).isEqualTo(source.getAccountNumber());
-        assertThat(incoming.getAmount()).isEqualTo(new BigDecimal("100.50"));
-        assertThat(incoming.getTimestamp()).isEqualTo(NOW);
+        verify(transferHistoryService).save(41L, source, target, new BigDecimal("100.5"), NOW);
     }
 
     @Test
     void transfer_validRequest_schedulesTransferCompletedEventKeyedBySourceAccount() {
         // given
         givenAccounts("5000");
-        // Stand in for the IDENTITY insert, which sets the ids during saveAll.
-        when(transferHistoryRepository.saveAll(any())).thenAnswer(invocation -> {
-            List<TransferHistory> rows = invocation.getArgument(0);
-            for (TransferHistory row : rows) {
-                ReflectionTestUtils.setField(row, "id", row.getDirection() == TransferDirection.OUTGOING ? 41L : 42L);
-            }
-            return rows;
-        });
+        givenTransferId(41L);
 
         // when
         transferService.transfer(request("100.5"));
@@ -154,7 +129,7 @@ class TransferServiceTest {
         ArgumentCaptor<TransferCompletedEvent> captor = ArgumentCaptor.forClass(TransferCompletedEvent.class);
         verify(outbox).schedule(captor.capture(), eq(source.getAccountNumber()));
         TransferCompletedEvent event = captor.getValue();
-        assertThat(event.transferId()).isEqualTo(41L); // the OUTGOING row's id
+        assertThat(event.transferId()).isEqualTo(41L);
         assertThat(event.sourceAccountNumber()).isEqualTo(source.getAccountNumber());
         assertThat(event.targetAccountNumber()).isEqualTo(target.getAccountNumber());
         assertThat(event.amount()).isEqualTo(new BigDecimal("100.50"));
@@ -170,7 +145,8 @@ class TransferServiceTest {
         assertThatThrownBy(() -> transferService.transfer(request("600")))
                 .isInstanceOf(InsufficientFundsException.class);
         assertThat(target.getBalance()).isEqualTo(new BigDecimal("1000.00"));
-        verifyNoInteractions(transferHistoryRepository, outbox);
+        verify(accountRepository, never()).save(any());
+        verifyNoInteractions(transferHistoryService, transferIdGenerator, outbox);
     }
 
     @Test
@@ -181,7 +157,7 @@ class TransferServiceTest {
         // when & then
         assertThatThrownBy(() -> transferService.transfer(new TransferRequest(3L, 1L, new BigDecimal("10"))))
                 .isInstanceOf(AccountNotFoundException.class);
-        verifyNoInteractions(transferHistoryRepository, outbox);
+        verifyNoInteractions(transferHistoryService, transferIdGenerator, outbox);
     }
 
     @Test
@@ -197,6 +173,6 @@ class TransferServiceTest {
                 .hasMessage("Account with id 3 not found");
         assertThat(source.getBalance()).isEqualTo(new BigDecimal("5000.00"));
         assertThat(source.getLimits().getUsed()).isEqualTo(new BigDecimal("0.00"));
-        verifyNoInteractions(transferHistoryRepository, outbox);
+        verifyNoInteractions(transferHistoryService, transferIdGenerator, outbox);
     }
 }

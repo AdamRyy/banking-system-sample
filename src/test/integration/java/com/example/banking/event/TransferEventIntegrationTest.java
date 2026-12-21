@@ -87,13 +87,12 @@ class TransferEventIntegrationTest {
         return jdbcTemplate.queryForObject("SELECT count(*) FROM outbox_record", Long.class);
     }
 
-    /** There's no transfer entity: the event's transferId is the newest OUTGOING row's id. */
-    private long newestOutgoingId() {
+    private long newestOutgoingTransferId() {
         TransferHistory row = transferHistoryRepository
                 .findByAccountId(1L, PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "id")))
                 .getContent()
                 .getFirst();
-        return row.getId();
+        return row.getTransferId();
     }
 
     @Test
@@ -106,7 +105,7 @@ class TransferEventIntegrationTest {
                 KafkaTestUtils.getSingleRecord(consumer, KafkaTopics.BANK_TRANSFERS_TOPIC, RELAY_TIMEOUT);
         assertThat(record.key()).isEqualTo(SOURCE_ACCOUNT_NUMBER);
         TransferCompletedEvent event = record.value();
-        assertThat(event.transferId()).isEqualTo(newestOutgoingId());
+        assertThat(event.transferId()).isEqualTo(newestOutgoingTransferId());
         assertThat(event.sourceAccountNumber()).isEqualTo(SOURCE_ACCOUNT_NUMBER);
         assertThat(event.targetAccountNumber()).isEqualTo(TARGET_ACCOUNT_NUMBER);
         assertThat(event.amount()).isEqualByComparingTo("250.00");
@@ -126,7 +125,7 @@ class TransferEventIntegrationTest {
         ConsumerRecord<String, TransferCompletedEvent> record =
                 KafkaTestUtils.getSingleRecord(consumer, KafkaTopics.BANK_TRANSFERS_TOPIC, RELAY_TIMEOUT);
         assertThat(record.value().amount()).isEqualByComparingTo("75.00");
-        assertThat(record.value().transferId()).isEqualTo(newestOutgoingId());
+        assertThat(record.value().transferId()).isEqualTo(newestOutgoingTransferId());
     }
 
     @Test
@@ -152,6 +151,6 @@ class TransferEventIntegrationTest {
         ConsumerRecord<String, TransferCompletedEvent> record =
                 KafkaTestUtils.getSingleRecord(consumer, KafkaTopics.BANK_TRANSFERS_TOPIC, RELAY_TIMEOUT);
         assertThat(record.value().amount()).isEqualByComparingTo("75.00");
-        assertThat(record.value().transferId()).isEqualTo(newestOutgoingId());
+        assertThat(record.value().transferId()).isEqualTo(newestOutgoingTransferId());
     }
 }

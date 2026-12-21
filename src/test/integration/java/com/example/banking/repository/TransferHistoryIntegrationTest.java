@@ -47,12 +47,14 @@ class TransferHistoryIntegrationTest {
 
         // when
         Long id = historyRepository
-                .saveAndFlush(source.recordTransfer(SECOND, new BigDecimal("100.5"), NOW, TransferDirection.OUTGOING))
+                .saveAndFlush(new TransferHistory(
+                        1L, source, SECOND, new BigDecimal("100.5"), NOW, TransferDirection.OUTGOING))
                 .getId();
         entityManager.clear(); // force a real read from the database, not the persistence context
 
         // then
         TransferHistory loaded = historyRepository.findById(id).orElseThrow();
+        assertThat(loaded.getTransferId()).isEqualTo(1L);
         assertThat(loaded.getAccount().getAccountNumber()).isEqualTo(FIRST);
         assertThat(loaded.getCounterpartyAccountNumber()).isEqualTo(SECOND);
         assertThat(loaded.getAmount()).isEqualTo(new BigDecimal("100.50"));
@@ -66,10 +68,12 @@ class TransferHistoryIntegrationTest {
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         Account target = accountRepository.findByAccountNumber(SECOND).orElseThrow();
         historyRepository.saveAll(List.of(
-                source.recordTransfer(SECOND, new BigDecimal("10"), NOW, TransferDirection.OUTGOING),
-                source.recordTransfer(SECOND, new BigDecimal("30"), NOW.plusSeconds(60), TransferDirection.OUTGOING),
-                source.recordTransfer(SECOND, new BigDecimal("20"), NOW.plusSeconds(120), TransferDirection.OUTGOING),
-                target.recordTransfer(FIRST, new BigDecimal("10"), NOW, TransferDirection.INCOMING)));
+                new TransferHistory(1L, source, SECOND, new BigDecimal("10"), NOW, TransferDirection.OUTGOING),
+                new TransferHistory(
+                        1L, source, SECOND, new BigDecimal("30"), NOW.plusSeconds(60), TransferDirection.OUTGOING),
+                new TransferHistory(
+                        1L, source, SECOND, new BigDecimal("20"), NOW.plusSeconds(120), TransferDirection.OUTGOING),
+                new TransferHistory(1L, target, FIRST, new BigDecimal("10"), NOW, TransferDirection.INCOMING)));
         historyRepository.flush();
         entityManager.clear();
 
@@ -93,9 +97,9 @@ class TransferHistoryIntegrationTest {
         // given
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         List<TransferHistory> saved = historyRepository.saveAll(List.of(
-                source.recordTransfer(SECOND, new BigDecimal("1"), NOW, TransferDirection.OUTGOING),
-                source.recordTransfer(SECOND, new BigDecimal("2"), NOW, TransferDirection.OUTGOING),
-                source.recordTransfer(SECOND, new BigDecimal("3"), NOW, TransferDirection.OUTGOING)));
+                new TransferHistory(1L, source, SECOND, new BigDecimal("1"), NOW, TransferDirection.OUTGOING),
+                new TransferHistory(1L, source, SECOND, new BigDecimal("2"), NOW, TransferDirection.OUTGOING),
+                new TransferHistory(1L, source, SECOND, new BigDecimal("3"), NOW, TransferDirection.OUTGOING)));
         historyRepository.flush();
         entityManager.clear();
         // The same sort TransferHistoryService builds: id breaks ties in the first order's direction.
@@ -119,10 +123,13 @@ class TransferHistoryIntegrationTest {
         // given
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         historyRepository.saveAll(List.of(
-                source.recordTransfer(SECOND, new BigDecimal("1"), NOW, TransferDirection.OUTGOING),
-                source.recordTransfer(SECOND, new BigDecimal("2"), NOW.plusSeconds(1), TransferDirection.OUTGOING),
-                source.recordTransfer(SECOND, new BigDecimal("3"), NOW.plusSeconds(2), TransferDirection.OUTGOING),
-                source.recordTransfer(SECOND, new BigDecimal("4"), NOW.plusSeconds(3), TransferDirection.OUTGOING)));
+                new TransferHistory(1L, source, SECOND, new BigDecimal("1"), NOW, TransferDirection.OUTGOING),
+                new TransferHistory(
+                        1L, source, SECOND, new BigDecimal("2"), NOW.plusSeconds(1), TransferDirection.OUTGOING),
+                new TransferHistory(
+                        1L, source, SECOND, new BigDecimal("3"), NOW.plusSeconds(2), TransferDirection.OUTGOING),
+                new TransferHistory(
+                        1L, source, SECOND, new BigDecimal("4"), NOW.plusSeconds(3), TransferDirection.OUTGOING)));
         historyRepository.flush();
         entityManager.clear();
         Sort sort = Sort.by(Sort.Direction.DESC, "timestamp");
@@ -148,7 +155,7 @@ class TransferHistoryIntegrationTest {
         // given
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         TransferHistory history =
-                source.recordTransfer(SECOND, new BigDecimal(amount), NOW, TransferDirection.OUTGOING);
+                new TransferHistory(1L, source, SECOND, new BigDecimal(amount), NOW, TransferDirection.OUTGOING);
 
         // when & then
         assertThatExceptionOfType(ConstraintViolationException.class)
