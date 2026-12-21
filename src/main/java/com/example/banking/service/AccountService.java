@@ -19,6 +19,11 @@ public class AccountService {
         return accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
     }
 
+    /** Joins the caller's transaction; for a managed account it returns the same instance without flushing. */
+    public Account save(Account account) {
+        return accountRepository.save(account);
+    }
+
     @Transactional(readOnly = true)
     public Limits getLimits(Long accountId) {
         return getAccount(accountId).getLimits();

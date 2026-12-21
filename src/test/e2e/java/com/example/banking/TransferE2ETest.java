@@ -101,6 +101,7 @@ class TransferE2ETest {
         assertThat(record.key()).isEqualTo(SOURCE_ACCOUNT_NUMBER);
         assertThat(record.value().targetAccountNumber()).isEqualTo(TARGET_ACCOUNT_NUMBER);
         assertThat(record.value().amount()).isEqualByComparingTo("100.50");
+        assertThat(record.value().transferId()).isPositive();
 
         LimitsResponse sourceLimits = get("/api/v1/accounts/1/limits", 1, new ParameterizedTypeReference<>() {});
         assertThat(sourceLimits.used()).isEqualByComparingTo("100.50");
@@ -115,7 +116,6 @@ class TransferE2ETest {
         assertThat(outgoing.direction()).isEqualTo(TransferDirection.OUTGOING);
         assertThat(outgoing.counterpartyAccountNumber()).isEqualTo(TARGET_ACCOUNT_NUMBER);
         assertThat(outgoing.amount()).isEqualByComparingTo("100.50");
-        assertThat(outgoing.id()).isEqualTo(record.value().transferId()); // the event points at this row
 
         PageResponse<TransferHistoryResponse> targetHistory =
                 get("/api/v1/accounts/2/transfers", 2, new ParameterizedTypeReference<>() {});

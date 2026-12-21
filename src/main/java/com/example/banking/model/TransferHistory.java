@@ -37,6 +37,11 @@ public class TransferHistory {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Shared by both sides of the transfer and by its event; generated once in {@code TransferService}. */
+    @NotNull
+    @Column(name = "transfer_id", nullable = false)
+    private Long transferId;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "account_id", nullable = false)
     private Account account;
@@ -63,13 +68,14 @@ public class TransferHistory {
     @Column(length = 8, nullable = false)
     private TransferDirection direction;
 
-    /** Use {@link Account#recordTransfer}. */
-    TransferHistory(
+    public TransferHistory(
+            Long transferId,
             Account account,
             String counterpartyAccountNumber,
             BigDecimal amount,
             Instant timestamp,
             TransferDirection direction) {
+        this.transferId = transferId;
         this.account = account;
         this.counterpartyAccountNumber = counterpartyAccountNumber;
         this.amount = MoneyUtils.normalize(amount);

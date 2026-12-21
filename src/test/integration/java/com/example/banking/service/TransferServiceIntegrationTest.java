@@ -118,6 +118,7 @@ class TransferServiceIntegrationTest {
         TransferHistory incoming = newestHistoryRow(TARGET);
         assertThat(incoming.getDirection()).isEqualTo(TransferDirection.INCOMING);
         assertThat(incoming.getAmount()).isEqualTo(new BigDecimal("100.50"));
+        assertThat(outgoing.getTransferId()).isEqualTo(incoming.getTransferId());
     }
 
     @Test
@@ -146,7 +147,7 @@ class TransferServiceIntegrationTest {
         clock.set(Instant.parse("2026-11-16T10:00:00Z"));
         AccountState source = stateOf(SOURCE);
         AccountState target = stateOf(TARGET);
-        // schedule() runs after saveAll(), whose IDENTITY inserts already reached the database.
+        // schedule() runs after TransferHistoryService.save, whose IDENTITY inserts already reached the database.
         doThrow(new IllegalStateException("outbox unavailable")).when(outbox).schedule(any(), anyString());
 
         // when & then
