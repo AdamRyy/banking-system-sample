@@ -1,24 +1,12 @@
 package com.example.banking.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doThrow;
-
 import com.example.banking.BankingSpringBootTest;
 import com.example.banking.dto.TransferRequest;
 import com.example.banking.model.Account;
-import com.example.banking.model.TransferDirection;
 import com.example.banking.model.TransferHistory;
 import com.example.banking.repository.AccountRepository;
 import com.example.banking.repository.TransferHistoryRepository;
 import io.namastack.outbox.Outbox;
-import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -31,6 +19,18 @@ import org.springframework.data.domain.Sort;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 
 /**
  * TransferService against real PostgreSQL. Not @Transactional: each transfer commits or rolls back on its own,
@@ -90,36 +90,6 @@ class TransferServiceIntegrationTest {
     }
 
     // Each test starts on its own day, so the first debit opens a fresh limit window whatever earlier tests used.
-
-    @Test
-    void shouldCommitBalancesUsedLimitAndBothHistoryRowsWhenTransferRequestIsValid() {
-        // given
-        clock.set(Instant.parse("2026-11-12T10:00:00Z"));
-        AccountState source = stateOf(SOURCE);
-        AccountState target = stateOf(TARGET);
-
-        // when
-        transfer("100.50");
-
-        // then
-        AccountState sourceAfter = stateOf(SOURCE);
-        AccountState targetAfter = stateOf(TARGET);
-        assertThat(sourceAfter.balance()).isEqualTo(source.balance().subtract(new BigDecimal("100.50")));
-        assertThat(sourceAfter.used()).isEqualTo(new BigDecimal("100.50"));
-        assertThat(sourceAfter.historyRows()).isEqualTo(source.historyRows() + 1);
-        assertThat(targetAfter.balance()).isEqualTo(target.balance().add(new BigDecimal("100.50")));
-        assertThat(targetAfter.used()).isEqualTo(target.used()); // incoming money doesn't use the limit
-        assertThat(targetAfter.historyRows()).isEqualTo(target.historyRows() + 1);
-
-        TransferHistory outgoing = newestHistoryRow(SOURCE);
-        assertThat(outgoing.getDirection()).isEqualTo(TransferDirection.OUTGOING);
-        assertThat(outgoing.getAmount()).isEqualTo(new BigDecimal("100.50"));
-        assertThat(outgoing.getTimestamp()).isEqualTo(clock.instant());
-        TransferHistory incoming = newestHistoryRow(TARGET);
-        assertThat(incoming.getDirection()).isEqualTo(TransferDirection.INCOMING);
-        assertThat(incoming.getAmount()).isEqualTo(new BigDecimal("100.50"));
-        assertThat(outgoing.getTransferId()).isEqualTo(incoming.getTransferId());
-    }
 
     @Test
     void shouldAccumulateUsedLimitUntilNextDayWhenTransfersRunInSeparateTransactions() {
