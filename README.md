@@ -108,7 +108,9 @@ rewritten to a Windows path.
 
 ```bash
 ./mvnw test      # unit tests only, no Docker needed
-./mvnw verify    # unit + integration tests
+./mvnw verify    # unit + integration + E2E tests
+./mvnw test-compile failsafe:integration-test failsafe:verify -Dit.test='*IntegrationTest'   # integration tests only
+./mvnw test-compile failsafe:integration-test failsafe:verify -Dit.test='*E2ETest'           # E2E tests only
 ```
 
 Integration tests start their own throwaway PostgreSQL with Testcontainers, so Docker must be running, but

@@ -18,14 +18,18 @@ docker compose up -d                      # start PostgreSQL first (needed for s
 ./mvnw test -Dtest=TransferServiceTest    # one unit test class
 ./mvnw test -Dtest=TransferServiceTest#methodName   # one unit test method
 ./mvnw test-compile failsafe:integration-test failsafe:verify -Dit.test=TransferIntegrationTest   # one integration or E2E test class
+./mvnw test-compile failsafe:integration-test failsafe:verify -Dit.test='*IntegrationTest'   # integration tests only (Docker)
+./mvnw test-compile failsafe:integration-test failsafe:verify -Dit.test='*E2ETest'           # E2E tests only (Docker)
 ./mvnw spring-boot:run                    # start on port 8080
 ./mvnw spotless:apply                     # format all Java sources (palantir-java-format); no compile
 ```
 
 Tests live in three roots (ADR 0014): `src/test/unit/java` (unit and `@WebMvcTest`), `src/test/integration/java`
 (`*IntegrationTest`, Testcontainers) and `src/test/e2e/java` (`*E2ETest`, real HTTP). Maven picks the runner by class
-name, not by directory: `*IntegrationTest` and `*E2ETest` run in Failsafe, everything else in Surefire. Test each rule
-fully only in its owner's test; other layers get at most one wiring case.
+name, not by directory: `*IntegrationTest` and `*E2ETest` run in Failsafe, everything else in Surefire. So the suffix
+is mandatory (ADR 0015): every test class in `src/test/integration/java` ends in `IntegrationTest`, every one in
+`src/test/e2e/java` in `E2ETest`, and unit test classes use neither suffix. A wrong suffix runs the class in the wrong
+phase, or in none. Test each rule fully only in its owner's test; other layers get at most one wiring case.
 
 Transfers change the data until the app restarts, so run manual requests against a freshly started app.
 
@@ -46,10 +50,12 @@ Transfers change the data until the app restarts, so run manual requests against
   with that comment. When the action and the check are one statement (e.g. `assertThatThrownBy`, a MockMvc
   `perform(...).andExpect(...)` chain), use a single `// when & then` comment. Assertions that check the starting
   state (e.g. a seeded value before it changes) belong in `// given`, not `// then`.
-- **Test names:** `behaviour_scenario_expectedResult`, three camelCase parts separated by underscores, e.g.
-  `transfer_amountAboveBalance_throwsAndLeavesStateUnchanged`, `getTransfers_unknownAccount_returnsNotFound`. The
-  behaviour is the real name of the method under test (`create`, not `createTransfer`; `on` for consumers;
-  `jwtDecoder` for configuration that fails at startup). For an exception, name its type (`throwsJwtException`).
+- **Test names:** `shouldExpectedBehaviourWhenStateUnderTest` (ADR 0015): one camelCase name, no underscores, always
+  with both parts (`should[A-Z]...When[A-Z]...`), e.g. `shouldThrowAndLeaveStateUnchangedWhenDebitIsAboveBalance`,
+  `shouldReturnNotFoundWhenTransfersRequestedForUnknownAccount`. When a class tests several methods or endpoints, name
+  the action in the `When` part (`...WhenCreditingAnyAmount`, `...WhenLimitsRequestedForUnknownAccount`). For an
+  exception, name its type (`shouldThrowJwtExceptionWhenHs256TokenIsExpired`). Applies to `@Test`,
+  `@ParameterizedTest` and `@ArchTest` members.
 - **Database schema:** `schema.sql` holds only basic constraints: PRIMARY KEY, NOT NULL, UNIQUE, FOREIGN KEY, DEFAULT. No CHECK constraints and no native ENUM types. Business rules (lengths, ranges, allowed values) live in Java: Bean Validation on the entities (runs at flush) or domain methods. Enums are `VARCHAR` columns, mapped with `@Enumerated(EnumType.STRING)` + `@JdbcTypeCode(SqlTypes.VARCHAR)`. Index names start with `idx_`.
 
 ## Architecture
@@ -66,3 +72,4 @@ Architecture decisions live in `docs/adr`, one ADR per decision (index: `docs/ad
 @docs/adr/0012-idempotent-consumers.md
 @docs/adr/0013-transactional-outbox.md
 @docs/adr/0014-test-source-roots-and-layers.md
+@docs/adr/0015-test-naming-conventions.md

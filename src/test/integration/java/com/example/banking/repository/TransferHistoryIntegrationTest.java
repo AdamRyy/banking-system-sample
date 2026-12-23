@@ -41,7 +41,7 @@ class TransferHistoryIntegrationTest {
     private EntityManager entityManager;
 
     @Test
-    void save_withAccount_persistsAccountReference() {
+    void shouldPersistAccountReferenceWhenSavingWithAccount() {
         // given
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
 
@@ -63,7 +63,7 @@ class TransferHistoryIntegrationTest {
     }
 
     @Test
-    void findByAccountId_rowsOfSeveralAccounts_returnsOnlyThatAccountsRowsInRequestedOrder() {
+    void shouldReturnOnlyThatAccountsRowsInRequestedOrderWhenRowsOfSeveralAccountsExist() {
         // given
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         Account target = accountRepository.findByAccountNumber(SECOND).orElseThrow();
@@ -93,7 +93,7 @@ class TransferHistoryIntegrationTest {
     }
 
     @Test
-    void findByAccountId_equalTimestamps_ordersByIdTieBreaker() {
+    void shouldOrderByIdTieBreakerWhenTimestampsAreEqual() {
         // given
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         List<TransferHistory> saved = historyRepository.saveAll(List.of(
@@ -119,7 +119,7 @@ class TransferHistoryIntegrationTest {
     }
 
     @Test
-    void findByAccountId_rowCountMultipleOfPageSize_endsWithFullPage() {
+    void shouldEndWithFullPageWhenRowCountIsMultipleOfPageSize() {
         // given
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         historyRepository.saveAll(List.of(
@@ -151,7 +151,7 @@ class TransferHistoryIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "-0.01"})
-    void save_nonPositiveAmount_throwsConstraintViolation(String amount) {
+    void shouldThrowConstraintViolationWhenAmountIsNotPositive(String amount) {
         // given
         Account source = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         TransferHistory history =

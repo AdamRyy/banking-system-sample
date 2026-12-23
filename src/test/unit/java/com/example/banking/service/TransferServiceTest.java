@@ -81,7 +81,7 @@ class TransferServiceTest {
     }
 
     @Test
-    void transfer_validRequest_debitsSourceCreditsTargetAndReturnsSourceState() {
+    void shouldDebitSourceCreditTargetAndReturnSourceStateWhenTransferRequestIsValid() {
         // given
         givenAccounts("5000");
         givenTransferId(41L);
@@ -104,7 +104,7 @@ class TransferServiceTest {
     }
 
     @Test
-    void transfer_validRequest_recordsOutgoingAndIncomingHistory() {
+    void shouldRecordOutgoingAndIncomingHistoryWhenTransferRequestIsValid() {
         // given
         givenAccounts("5000");
         givenTransferId(41L);
@@ -117,7 +117,7 @@ class TransferServiceTest {
     }
 
     @Test
-    void transfer_validRequest_schedulesTransferCompletedEventKeyedBySourceAccount() {
+    void shouldScheduleTransferCompletedEventKeyedBySourceAccountWhenTransferRequestIsValid() {
         // given
         givenAccounts("5000");
         givenTransferId(41L);
@@ -137,7 +137,7 @@ class TransferServiceTest {
     }
 
     @Test
-    void transfer_debitRejected_throwsWithoutCreditingTargetOrRecording() {
+    void shouldThrowWithoutCreditingTargetOrRecordingWhenDebitIsRejected() {
         // given
         givenAccounts("500");
 
@@ -150,7 +150,7 @@ class TransferServiceTest {
     }
 
     @Test
-    void transfer_unknownSourceAccount_throwsAccountNotFound() {
+    void shouldThrowAccountNotFoundWhenSourceAccountIsUnknown() {
         // given
         when(accountRepository.findById(3L)).thenReturn(Optional.empty());
 
@@ -161,7 +161,7 @@ class TransferServiceTest {
     }
 
     @Test
-    void transfer_unknownTargetAccount_throwsBeforeSourceIsDebited() {
+    void shouldThrowBeforeSourceIsDebitedWhenTargetAccountIsUnknown() {
         // given
         source = new Account(1L, "12345678901234567890123456", new BigDecimal("5000"), new Limits());
         when(accountRepository.findById(1L)).thenReturn(Optional.of(source));

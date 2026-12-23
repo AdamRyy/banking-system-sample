@@ -26,7 +26,7 @@ class ApiErrorControllerTest {
     private MockMvc mockMvc;
 
     @Test
-    void error_containerClientError_returnsErrorResponse() throws Exception {
+    void shouldReturnErrorResponseWhenContainerReportsClientError() throws Exception {
         // when & then
         mockMvc.perform(get("/error")
                         .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 400)
@@ -40,7 +40,7 @@ class ApiErrorControllerTest {
     }
 
     @Test
-    void error_containerServerError_returnsResponseWithoutDetails() throws Exception {
+    void shouldReturnResponseWithoutDetailsWhenContainerReportsServerError() throws Exception {
         // when & then
         mockMvc.perform(get("/error")
                         .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 500)
@@ -52,7 +52,7 @@ class ApiErrorControllerTest {
     }
 
     @Test
-    void error_pathCalledDirectly_returnsNotFound() throws Exception {
+    void shouldReturnNotFoundWhenErrorPathIsCalledDirectly() throws Exception {
         // when & then
         mockMvc.perform(get("/error"))
                 .andExpect(status().isNotFound())

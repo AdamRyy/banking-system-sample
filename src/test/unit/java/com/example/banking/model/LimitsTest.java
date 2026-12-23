@@ -21,7 +21,7 @@ class LimitsTest {
     }
 
     @Test
-    void constructor_newLimits_haveNothingUsed() {
+    void shouldHaveNothingUsedWhenLimitsAreNew() {
         // when
         Limits limits = new Limits();
 
@@ -32,7 +32,7 @@ class LimitsTest {
     }
 
     @Test
-    void use_anyAmount_addsToUsedAndReducesRemaining() {
+    void shouldAddToUsedAndReduceRemainingWhenUsingAnyAmount() {
         // given
         Limits limits = new Limits();
 
@@ -46,7 +46,7 @@ class LimitsTest {
     }
 
     @Test
-    void use_anyAmount_keepsUsedPlusRemainingEqualToLimit() {
+    void shouldKeepUsedPlusRemainingEqualToLimitWhenUsingAnyAmount() {
         // given
         Limits limits = new Limits();
 
@@ -60,7 +60,7 @@ class LimitsTest {
     }
 
     @Test
-    void allow_amountAroundRemainingLimit_acceptsUpToExactlyRemaining() {
+    void shouldAcceptUpToExactlyRemainingWhenAmountIsAroundRemainingLimit() {
         // given
         Limits limits = new Limits();
 
@@ -77,7 +77,7 @@ class LimitsTest {
     }
 
     @Test
-    void resetIfExpired_expiredWindow_clearsUsedAndMovesResetAtToEndOfToday() {
+    void shouldClearUsedAndMoveResetAtToEndOfTodayWhenWindowIsExpired() {
         // given
         Limits limits = new Limits(); // resetAt = EPOCH, already expired
         limits.use(new BigDecimal("4000.00"));
@@ -91,7 +91,7 @@ class LimitsTest {
     }
 
     @Test
-    void resetIfExpired_openWindow_keepsUsed() {
+    void shouldKeepUsedWhenWindowIsOpen() {
         // given
         Limits limits = new Limits();
         limits.resetIfExpired(clockAt(NOW));
@@ -106,7 +106,7 @@ class LimitsTest {
     }
 
     @Test
-    void resetIfExpired_firstInstantOfNextDay_clearsUsed() {
+    void shouldClearUsedWhenFirstInstantOfNextDayIsReached() {
         // given
         Limits limits = new Limits();
         limits.resetIfExpired(clockAt(NOW));
@@ -121,7 +121,7 @@ class LimitsTest {
     }
 
     @Test
-    void resetIfExpired_warsawClock_movesResetAtToLocalMidnight() {
+    void shouldMoveResetAtToLocalMidnightWhenClockIsInWarsaw() {
         // given
         Limits limits = new Limits();
 
@@ -133,7 +133,7 @@ class LimitsTest {
     }
 
     @Test
-    void resetIfExpired_afterWarsawMidnightBeforeUtcMidnight_clearsUsedOnlyWithWarsawClock() {
+    void shouldClearUsedOnlyWithWarsawClockWhenTimeIsAfterWarsawMidnightBeforeUtcMidnight() {
         // given
         Instant warsawNextDay = Instant.parse("2026-11-12T23:30:00Z"); // 00:30 on 13 Nov in Warsaw
         Limits utc = new Limits();
@@ -153,7 +153,7 @@ class LimitsTest {
     }
 
     @Test
-    void resetIfExpired_warsawDstStartDay_movesResetAtToLocalMidnightInSummerTime() {
+    void shouldMoveResetAtToLocalMidnightInSummerTimeWhenDayIsWarsawDstStart() {
         // given
         Limits limits = new Limits();
         Instant dstDay = Instant.parse("2026-03-29T10:00:00Z"); // clocks go forward at 02:00, the day has 23 hours

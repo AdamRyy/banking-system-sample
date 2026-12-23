@@ -76,7 +76,7 @@ class TransferE2ETest {
     }
 
     @Test
-    void create_validRequest_returnsCreatedPublishesEventAndUpdatesAccounts() {
+    void shouldReturnCreatedPublishEventAndUpdateAccountsWhenTransferRequestIsValid() {
         // when
         TransferResponse response = client.post()
                 .uri("/api/v1/transfers")

@@ -45,7 +45,7 @@ class RequestHeadersInterceptorTest {
     private TransferHistoryService transferHistoryService;
 
     @Test
-    void request_validHeaders_passesAndEchoesCorrelationId() throws Exception {
+    void shouldPassAndEchoCorrelationIdWhenHeadersAreValid() throws Exception {
         // given
         when(accountService.getLimits(1L)).thenReturn(new Limits());
 
@@ -56,7 +56,7 @@ class RequestHeadersInterceptorTest {
     }
 
     @Test
-    void request_missingAuthorization_returnsUnauthorizedWithChallengeAndCorrelationId() throws Exception {
+    void shouldReturnUnauthorizedWithChallengeAndCorrelationIdWhenAuthorizationIsMissing() throws Exception {
         // when & then
         mockMvc.perform(get(URL).header(CORRELATION_ID_HEADER, CORRELATION_ID))
                 .andExpect(status().isUnauthorized())
@@ -69,7 +69,7 @@ class RequestHeadersInterceptorTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"Bearer wrong-token", "Basic token-123", "token-123", "Bearer ", "Bearer token-1234"})
-    void request_invalidAuthorization_returnsUnauthorized(String authorization) throws Exception {
+    void shouldReturnUnauthorizedWhenAuthorizationIsInvalid(String authorization) throws Exception {
         // when & then
         mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, authorization)
                         .header(CORRELATION_ID_HEADER, CORRELATION_ID))
@@ -80,7 +80,7 @@ class RequestHeadersInterceptorTest {
     }
 
     @Test
-    void request_tokenForAnotherAccount_returnsForbidden() throws Exception {
+    void shouldReturnForbiddenWhenTokenIsForAnotherAccount() throws Exception {
         // when & then
         mockMvc.perform(withValidHeaders(get(URL), 2))
                 .andExpect(status().isForbidden())
@@ -91,7 +91,7 @@ class RequestHeadersInterceptorTest {
     }
 
     @Test
-    void request_missingCorrelationId_returnsBadRequestWithoutCorrelationIdInBody() throws Exception {
+    void shouldReturnBadRequestWithoutCorrelationIdInBodyWhenCorrelationIdIsMissing() throws Exception {
         // when & then
         mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, VALID_AUTHORIZATION))
                 .andExpect(status().isBadRequest())
@@ -103,7 +103,7 @@ class RequestHeadersInterceptorTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
-    void request_blankCorrelationId_returnsBadRequest(String correlationId) throws Exception {
+    void shouldReturnBadRequestWhenCorrelationIdIsBlank(String correlationId) throws Exception {
         // when & then
         mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, VALID_AUTHORIZATION)
                         .header(CORRELATION_ID_HEADER, correlationId))

@@ -12,7 +12,7 @@ import com.tngtech.archunit.lang.ArchRule;
 class ArchitectureTest {
 
     @ArchTest
-    static final ArchRule controller_anyClass_doesNotDependOnRepository = noClasses()
+    static final ArchRule shouldNotDependOnRepositoryWhenClassIsInControllerPackage = noClasses()
             .that()
             .resideInAPackage("..controller..")
             .should()
@@ -20,7 +20,7 @@ class ArchitectureTest {
             .resideInAPackage("..repository..");
 
     @ArchTest
-    static final ArchRule service_anyClass_doesNotDependOnController = noClasses()
+    static final ArchRule shouldNotDependOnControllerWhenClassIsInServicePackage = noClasses()
             .that()
             .resideInAPackage("..service..")
             .should()
@@ -28,7 +28,7 @@ class ArchitectureTest {
             .resideInAPackage("..controller..");
 
     @ArchTest
-    static final ArchRule consumer_anyClass_doesNotDependOnController = noClasses()
+    static final ArchRule shouldNotDependOnControllerWhenClassIsInConsumerPackage = noClasses()
             .that()
             .resideInAPackage("..consumer..")
             .should()
@@ -36,7 +36,7 @@ class ArchitectureTest {
             .resideInAPackage("..controller..");
 
     @ArchTest
-    static final ArchRule event_anyClass_doesNotDependOnControllerOrRepository = noClasses()
+    static final ArchRule shouldNotDependOnControllerOrRepositoryWhenClassIsInEventPackage = noClasses()
             .that()
             .resideInAPackage("..event..")
             .should()
