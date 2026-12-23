@@ -20,7 +20,7 @@ class TransferIdGeneratorTest {
     private TransferIdGenerator transferIdGenerator;
 
     @Test
-    void next_returnsValueFromSequence() {
+    void shouldReturnNextSequenceValueWhenCalled() {
         // given
         when(jdbcTemplate.queryForObject("SELECT nextval('transfer_id_seq')", Long.class))
                 .thenReturn(41L);

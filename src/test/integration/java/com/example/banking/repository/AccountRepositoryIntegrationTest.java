@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.banking.SharedContextTestBase;
 import com.example.banking.TestAccounts;
-import com.example.banking.TestcontainersConfiguration;
 import com.example.banking.model.Account;
 import com.example.banking.model.Limits;
 import jakarta.persistence.EntityManager;
@@ -14,45 +14,43 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.transaction.annotation.Transactional;
 
-@DataJpaTest
-@Import(TestcontainersConfiguration.class)
-class AccountRepositoryIntegrationTest {
+@Transactional
+class AccountRepositoryIntegrationTest extends SharedContextTestBase {
 
     private static final String FIRST = TestAccounts.SOURCE_ACCOUNT_NUMBER;
-    private static final String SECOND = TestAccounts.TARGET_ACCOUNT_NUMBER;
     private static final Instant NOW = Instant.parse("2026-11-12T10:15:30Z");
-
-    @Autowired
-    private AccountRepository accountRepository;
 
     @Autowired
     private EntityManager entityManager;
 
     @Test
-    void findAll_seedData_returnsTwoAccounts() {
+    void shouldFindSeededAccountWhenSearchingByAccountNumber() {
         // when
-        List<Account> accounts = accountRepository.findAll();
+        Optional<Account> account = accountRepository.findByAccountNumber(FIRST);
 
         // then
-        assertThat(accounts).hasSize(2);
-        Account first = accountRepository.findByAccountNumber(FIRST).orElseThrow();
-        Account second = accountRepository.findByAccountNumber(SECOND).orElseThrow();
-        assertThat(first.getBalance()).isEqualTo(new BigDecimal("50000.00"));
-        assertThat(second.getBalance()).isEqualTo(new BigDecimal("100000.00"));
-        assertThat(first.getLimits().getRemaining()).isEqualTo(new BigDecimal("50000.00"));
+        assertThat(account).get().extracting(Account::getId).isEqualTo(1L);
     }
 
     @Test
-    void dailyLimitResetAt_savedAndReloaded_keepsTheSameDay() {
+    void shouldReturnEmptyWhenSearchingByUnknownAccountNumber() {
+        // when
+        Optional<Account> account = accountRepository.findByAccountNumber("00000000000000000000000000");
+
+        // then
+        assertThat(account).isEmpty();
+    }
+
+    @Test
+    void shouldKeepSameDayWhenDailyLimitResetAtIsSavedAndReloaded() {
         // given
         Account account = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         assertThat(account.getLimits().getResetAt())
@@ -69,21 +67,7 @@ class AccountRepositoryIntegrationTest {
     }
 
     @Test
-    void save_everyUpdate_incrementsVersion() {
-        // given
-        Account account = accountRepository.findByAccountNumber(FIRST).orElseThrow();
-        long before = account.getVersion();
-
-        // when
-        account.credit(new BigDecimal("1.00"));
-        accountRepository.flush();
-
-        // then
-        assertThat(account.getVersion()).isEqualTo(before + 1);
-    }
-
-    @Test
-    void flush_staleVersion_throwsOptimisticLockingFailureAndLeavesBalanceUnchanged() {
+    void shouldThrowOptimisticLockingFailureAndLeaveBalanceUnchangedWhenFlushingStaleVersion() {
         // given
         Account account = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         // Simulates another transaction committing a change after we read the row.
@@ -108,7 +92,7 @@ class AccountRepositoryIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"1234567890123456789012345", "123456789012345678901234567"}) // 25 and 27 chars
-    void save_accountNumberNot26Characters_throwsConstraintViolation(String accountNumber) {
+    void shouldThrowConstraintViolationWhenAccountNumberIsNot26Characters(String accountNumber) {
         // given
         Account account = new Account(null, accountNumber, new BigDecimal("100.00"), new Limits());
 

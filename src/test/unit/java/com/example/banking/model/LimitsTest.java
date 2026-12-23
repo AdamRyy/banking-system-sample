@@ -21,7 +21,7 @@ class LimitsTest {
     }
 
     @Test
-    void constructor_newLimits_haveNothingUsed() {
+    void shouldHaveNothingUsedWhenLimitsAreNew() {
         // when
         Limits limits = new Limits();
 
@@ -32,7 +32,7 @@ class LimitsTest {
     }
 
     @Test
-    void use_anyAmount_addsToUsedAndReducesRemaining() {
+    void shouldAddToUsedAndReduceRemainingWhenUsingAnyAmount() {
         // given
         Limits limits = new Limits();
 
@@ -46,29 +46,34 @@ class LimitsTest {
     }
 
     @Test
-    void use_anyAmount_keepsUsedPlusRemainingEqualToLimit() {
+    void shouldAccumulateUsedAmountWhenUsingRepeatedly() {
         // given
         Limits limits = new Limits();
 
-        // when & then
-        for (String amount : new String[] {"0.01", "2500", "1234.56", "0.99"}) {
-            limits.use(new BigDecimal(amount));
-            assertThat(limits.getUsed().add(limits.getRemaining()))
-                    .as("used %s + remaining %s", limits.getUsed(), limits.getRemaining())
-                    .isEqualByComparingTo(limits.getLimit());
-        }
+        // when
+        limits.use(new BigDecimal("6000.00"));
+        limits.use(new BigDecimal("3000.00"));
+
+        // then
+        assertThat(limits.getUsed()).isEqualTo(new BigDecimal("9000.00"));
+        assertThat(limits.allow(new BigDecimal("1000.00"))).isTrue();
+        assertThat(limits.allow(new BigDecimal("1000.01"))).isFalse();
     }
 
     @Test
-    void allow_amountAroundRemainingLimit_acceptsUpToExactlyRemaining() {
+    void shouldAcceptUpToExactlyWholeLimitWhenNothingIsUsed() {
         // given
         Limits limits = new Limits();
 
         // when & then
         assertThat(limits.allow(new BigDecimal("10000"))).isTrue();
         assertThat(limits.allow(new BigDecimal("10000.01"))).isFalse();
+    }
 
+    @Test
+    void shouldAcceptUpToExactlyRemainingWhenPartOfLimitIsUsed() {
         // given
+        Limits limits = new Limits();
         limits.use(new BigDecimal("9500.00"));
 
         // when & then
@@ -77,7 +82,7 @@ class LimitsTest {
     }
 
     @Test
-    void resetIfExpired_expiredWindow_clearsUsedAndMovesResetAtToEndOfToday() {
+    void shouldClearUsedAndMoveResetAtToEndOfTodayWhenWindowIsExpired() {
         // given
         Limits limits = new Limits(); // resetAt = EPOCH, already expired
         limits.use(new BigDecimal("4000.00"));
@@ -91,7 +96,7 @@ class LimitsTest {
     }
 
     @Test
-    void resetIfExpired_openWindow_keepsUsed() {
+    void shouldKeepUsedWhenWindowIsOpen() {
         // given
         Limits limits = new Limits();
         limits.resetIfExpired(clockAt(NOW));
@@ -106,7 +111,7 @@ class LimitsTest {
     }
 
     @Test
-    void resetIfExpired_firstInstantOfNextDay_clearsUsed() {
+    void shouldClearUsedWhenFirstInstantOfNextDayIsReached() {
         // given
         Limits limits = new Limits();
         limits.resetIfExpired(clockAt(NOW));
@@ -121,7 +126,7 @@ class LimitsTest {
     }
 
     @Test
-    void resetIfExpired_warsawClock_movesResetAtToLocalMidnight() {
+    void shouldMoveResetAtToLocalMidnightWhenClockIsInWarsaw() {
         // given
         Limits limits = new Limits();
 
@@ -133,7 +138,7 @@ class LimitsTest {
     }
 
     @Test
-    void resetIfExpired_afterWarsawMidnightBeforeUtcMidnight_clearsUsedOnlyWithWarsawClock() {
+    void shouldClearUsedOnlyWithWarsawClockWhenTimeIsAfterWarsawMidnightBeforeUtcMidnight() {
         // given
         Instant warsawNextDay = Instant.parse("2026-11-12T23:30:00Z"); // 00:30 on 13 Nov in Warsaw
         Limits utc = new Limits();
@@ -153,7 +158,7 @@ class LimitsTest {
     }
 
     @Test
-    void resetIfExpired_warsawDstStartDay_movesResetAtToLocalMidnightInSummerTime() {
+    void shouldMoveResetAtToLocalMidnightInSummerTimeWhenDayIsWarsawDstStart() {
         // given
         Limits limits = new Limits();
         Instant dstDay = Instant.parse("2026-03-29T10:00:00Z"); // clocks go forward at 02:00, the day has 23 hours

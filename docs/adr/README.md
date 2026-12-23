@@ -16,6 +16,7 @@
 | [0012](0012-idempotent-consumers.md) | Idempotent Kafka consumers via `processed_messages` |
 | [0013](0013-transactional-outbox.md) | Transfer events through a transactional outbox (Namastack Outbox) |
 | [0014](0014-test-source-roots-and-layers.md) | Test source roots per layer (unit / integration / e2e), one owner per rule |
+| [0015](0015-test-naming-conventions.md) | Test method names `shouldXWhenY`, mandatory `IntegrationTest` / `E2ETest` class suffixes |
 
 To add one, copy the format into `NNNN-short-title.md` using the next number, add it here, and import it
 in `CLAUDE.md`. Don't rewrite an accepted ADR to change a decision: add a new ADR, set the old one's

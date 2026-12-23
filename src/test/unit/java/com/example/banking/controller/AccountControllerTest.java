@@ -1,6 +1,7 @@
 package com.example.banking.controller;
 
 import static com.example.banking.controller.TestHeaders.CORRELATION_ID;
+import static com.example.banking.controller.TestHeaders.CORRELATION_ID_HEADER;
 import static com.example.banking.controller.TestHeaders.withValidHeaders;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -62,7 +63,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getTransfers_existingAccount_returnsHistoryPage() throws Exception {
+    void shouldReturnHistoryPageWhenTransfersRequestedForExistingAccount() throws Exception {
         // given
         TransferHistoryResponse outgoing = new TransferHistoryResponse(
                 10L,
@@ -90,7 +91,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getTransfers_pageSizeAndSortInQuery_passesThemToService() throws Exception {
+    void shouldPassPageSizeAndSortToServiceWhenTheyAreInTransfersQuery() throws Exception {
         // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?page=1&size=5&sort=amount,asc")))
                 .andExpect(status().isOk());
@@ -102,7 +103,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getTransfers_noQueryParameters_usesNewestFirstPageOfTwenty() throws Exception {
+    void shouldUseNewestFirstPageOfTwentyWhenTransfersRequestedWithoutQueryParameters() throws Exception {
         // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers"))).andExpect(status().isOk());
 
@@ -113,7 +114,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getTransfers_maximumPageSize_returnsOk() throws Exception {
+    void shouldReturnOkWhenTransfersRequestedWithMaximumPageSize() throws Exception {
         // when & then
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?size=100")))
                 .andExpect(status().isOk());
@@ -129,7 +130,8 @@ class AccountControllerTest {
                 "size=0   | size: must be greater than or equal to 1",
                 "page=-1  | page: must be greater than or equal to 0"
             })
-    void getTransfers_outOfRangePageParameters_returnsBadRequest(String query, String message) throws Exception {
+    void shouldReturnBadRequestWhenTransfersRequestedWithOutOfRangePageParameters(String query, String message)
+            throws Exception {
         // when & then
         expectError(
                         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?" + query)))
@@ -141,7 +143,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getTransfers_nonNumericPageSize_returnsBadRequest() throws Exception {
+    void shouldReturnBadRequestWhenTransfersRequestedWithNonNumericPageSize() throws Exception {
         // when & then
         expectError(
                         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers?size=abc")))
@@ -151,7 +153,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getTransfers_unknownAccount_returnsNotFound() throws Exception {
+    void shouldReturnNotFoundWhenTransfersRequestedForUnknownAccount() throws Exception {
         // given
         when(transferHistoryService.getTransferHistory(eq(99L), any())).thenThrow(new AccountNotFoundException(99L));
 
@@ -163,7 +165,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getTransfers_unknownSortProperty_returnsBadRequest() throws Exception {
+    void shouldReturnBadRequestWhenTransfersRequestedWithUnknownSortProperty() throws Exception {
         // given
         when(transferHistoryService.getTransferHistory(eq(1L), any()))
                 .thenThrow(new InvalidSortException("foo", List.of("amount", "id")));
@@ -178,12 +180,30 @@ class AccountControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "-5"})
-    void getTransfers_nonPositiveAccountId_returnsBadRequest(String accountId) throws Exception {
+    void shouldReturnBadRequestWhenTransfersRequestedForNonPositiveAccountId(String accountId) throws Exception {
         // when & then
         expectError(
                 mockMvc.perform(withValidHeaders(get("/api/v1/accounts/{id}/transfers", accountId)))
                         .andExpect(status().isBadRequest()),
                 "VALIDATION_FAILED");
+
+        verify(transferHistoryService, never()).getTransferHistory(any(), any());
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenTransfersRequestedWithoutToken() throws Exception {
+        // when & then
+        mockMvc.perform(get("/api/v1/accounts/1/transfers").header(CORRELATION_ID_HEADER, CORRELATION_ID))
+                .andExpect(status().isUnauthorized());
+
+        verify(transferHistoryService, never()).getTransferHistory(any(), any());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenTransfersRequestedForAnotherAccount() throws Exception {
+        // when & then
+        mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers"), 2))
+                .andExpect(status().isForbidden());
 
         verify(transferHistoryService, never()).getTransferHistory(any(), any());
     }
@@ -197,7 +217,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getLimits_existingAccount_returnsLimits() throws Exception {
+    void shouldReturnLimitsWhenLimitsRequestedForExistingAccount() throws Exception {
         // given
         when(accountService.getLimits(1L)).thenReturn(new Limits());
 
@@ -210,7 +230,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getLimits_unknownAccount_returnsNotFound() throws Exception {
+    void shouldReturnNotFoundWhenLimitsRequestedForUnknownAccount() throws Exception {
         // given
         when(accountService.getLimits(2L)).thenThrow(new AccountNotFoundException(2L));
 
@@ -223,7 +243,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getLimits_pathWithoutBasePrefix_returnsNotFound() throws Exception {
+    void shouldReturnNotFoundWhenLimitsPathHasNoBasePrefix() throws Exception {
         // when & then
         expectError(
                 mockMvc.perform(withValidHeaders(get("/accounts/1/limits"))).andExpect(status().isNotFound()),
@@ -232,7 +252,7 @@ class AccountControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "-5"})
-    void getLimits_nonPositiveAccountId_returnsBadRequest(String accountId) throws Exception {
+    void shouldReturnBadRequestWhenLimitsRequestedForNonPositiveAccountId(String accountId) throws Exception {
         // when & then
         expectError(
                         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/{id}/limits", accountId)))
@@ -244,7 +264,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getLimits_nonNumericAccountId_returnsBadRequest() throws Exception {
+    void shouldReturnBadRequestWhenLimitsRequestedForNonNumericAccountId() throws Exception {
         // when & then
         expectError(
                         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/abc/limits")))
@@ -254,7 +274,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getLimits_xmlAcceptHeader_returnsNotAcceptableAsJson() throws Exception {
+    void shouldReturnNotAcceptableAsJsonWhenLimitsRequestedWithXmlAcceptHeader() throws Exception {
         // given
         when(accountService.getLimits(1L)).thenReturn(new Limits());
 
@@ -268,7 +288,7 @@ class AccountControllerTest {
     }
 
     @Test
-    void getLimits_unexpectedException_returnsInternalErrorWithoutDetails() throws Exception {
+    void shouldReturnInternalErrorWithoutDetailsWhenLimitsLookupThrowsUnexpectedException() throws Exception {
         // given
         when(accountService.getLimits(1L)).thenThrow(new IllegalStateException("db password is hunter2"));
 

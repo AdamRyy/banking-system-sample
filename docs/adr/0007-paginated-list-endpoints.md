@@ -25,7 +25,7 @@ itself: its JSON shape isn't stable.
 
 ## Consequences
 - One request runs 3 statements: the parent's `existsById`, the page select and the count (Spring Data skips the count
-  when the first page isn't full). `TransferIntegrationTest` asserts this, so an N+1 shows up as a test failure.
+  when the first page isn't full). `TransferHistoryServiceIntegrationTest` asserts this, so an N+1 shows up as a test failure.
 - Without the whitelist, an unknown property would become a 500 (`PropertyReferenceException`), and a path like
   `account.balance` would add a join and sort by data the client can't see.
 - Offset paging: rows inserted while a client pages can shift items to the next page. Acceptable for this API.

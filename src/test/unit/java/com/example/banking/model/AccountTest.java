@@ -27,7 +27,7 @@ class AccountTest {
     }
 
     @Test
-    void credit_anyAmount_increasesBalanceAndLeavesLimitUntouched() {
+    void shouldIncreaseBalanceAndLeaveLimitUntouchedWhenCreditingAnyAmount() {
         // given
         Account account = account("1000");
 
@@ -39,13 +39,13 @@ class AccountTest {
     }
 
     @Test
-    void constructor_unnormalizedBalance_normalizesIt() {
+    void shouldNormalizeBalanceWhenConstructedWithUnnormalizedBalance() {
         // when & then
         assertThat(account("100").getBalance()).isEqualTo(new BigDecimal("100.00"));
     }
 
     @Test
-    void debit_withinBalanceAndLimit_reducesBalanceAndUsesLimit() {
+    void shouldReduceBalanceAndUseLimitWhenDebitIsWithinBalanceAndLimit() {
         // given
         Account account = account("5000");
 
@@ -57,7 +57,7 @@ class AccountTest {
     }
 
     @Test
-    void debit_exactBalance_isAllowed() {
+    void shouldAllowDebitWhenAmountEqualsBalance() {
         // given
         Account account = account("5000");
 
@@ -69,7 +69,7 @@ class AccountTest {
     }
 
     @Test
-    void debit_aboveBalance_throwsAndLeavesStateUnchanged() {
+    void shouldThrowAndLeaveStateUnchangedWhenDebitIsAboveBalance() {
         // given
         Account account = account("500");
 
@@ -81,7 +81,7 @@ class AccountTest {
     }
 
     @Test
-    void debit_aboveRemainingLimit_throwsAndLeavesStateUnchanged() {
+    void shouldThrowAndLeaveStateUnchangedWhenDebitIsAboveRemainingLimit() {
         // given
         Account account = account("20000");
 
@@ -92,21 +92,9 @@ class AccountTest {
         assertState(account, "20000.00", "0.00");
     }
 
+    /** The only window case here: debit must call resetIfExpired; the window rules themselves are in LimitsTest. */
     @Test
-    void debit_consecutiveDebits_accumulateAgainstLimit() {
-        // given
-        Account account = account("20000");
-        account.debit(new BigDecimal("6000"), CLOCK);
-        account.debit(new BigDecimal("3000"), CLOCK);
-
-        // when & then
-        assertThatThrownBy(() -> account.debit(new BigDecimal("1000.01"), CLOCK)) // 1000.00 left of the limit
-                .isInstanceOf(TransferLimitExceededException.class);
-        assertState(account, "11000.00", "9000.00");
-    }
-
-    @Test
-    void debit_limitUsedYesterday_isAvailableAgainToday() {
+    void shouldMakeLimitAvailableAgainWhenLimitWasUsedYesterday() {
         // given
         Account account = account("20000");
         account.debit(new BigDecimal("9000"), Clock.offset(CLOCK, Duration.ofDays(-1)));
@@ -119,7 +107,7 @@ class AccountTest {
     }
 
     @Test
-    void debit_aboveLimitAndBalance_reportsLimitFirst() {
+    void shouldReportLimitFirstWhenDebitIsAboveLimitAndBalance() {
         // given
         Account account = account("500");
 

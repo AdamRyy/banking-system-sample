@@ -55,7 +55,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void create_validRequest_returnsCreated() throws Exception {
+    void shouldReturnCreatedWhenTransferRequestIsValid() throws Exception {
         // given
         when(transferService.transfer(any(TransferRequest.class)))
                 .thenReturn(new TransferResponse(
@@ -72,7 +72,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void create_sourceNotMatchingToken_returnsForbidden() throws Exception {
+    void shouldReturnForbiddenWhenSourceAccountDoesNotMatchToken() throws Exception {
         // when & then
         expectError(
                         mockMvc.perform(withValidHeaders(post(URL), 2)
@@ -86,7 +86,19 @@ class TransferControllerTest {
     }
 
     @Test
-    void create_limitExceeded_returnsUnprocessableContent() throws Exception {
+    void shouldReturnUnauthorizedWhenTransferRequestHasNoToken() throws Exception {
+        // when & then
+        mockMvc.perform(post(URL)
+                        .header(TestHeaders.CORRELATION_ID_HEADER, TestHeaders.CORRELATION_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
+                .andExpect(status().isUnauthorized());
+
+        verify(transferService, never()).transfer(any());
+    }
+
+    @Test
+    void shouldReturnUnprocessableContentWhenLimitIsExceeded() throws Exception {
         // given
         TransferLimitExceededException ex =
                 new TransferLimitExceededException(1L, new BigDecimal("100.00"), new BigDecimal("50.00"));
@@ -98,7 +110,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void create_insufficientFunds_returnsUnprocessableContent() throws Exception {
+    void shouldReturnUnprocessableContentWhenFundsAreInsufficient() throws Exception {
         // given
         InsufficientFundsException ex =
                 new InsufficientFundsException(1L, new BigDecimal("100.00"), new BigDecimal("50.00"));
@@ -110,7 +122,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void create_concurrentModification_returnsConflict() throws Exception {
+    void shouldReturnConflictWhenConcurrentModificationOccurs() throws Exception {
         // given
         when(transferService.transfer(any(TransferRequest.class)))
                 .thenThrow(new ObjectOptimisticLockingFailureException(Account.class, 1L));
@@ -121,7 +133,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void create_unknownSourceAccount_returnsNotFound() throws Exception {
+    void shouldReturnNotFoundWhenSourceAccountIsUnknown() throws Exception {
         // given
         when(transferService.transfer(any(TransferRequest.class))).thenThrow(new AccountNotFoundException(1L));
 
@@ -131,7 +143,7 @@ class TransferControllerTest {
 
     // One case per kind of input error. The rules and their boundaries are in TransferRequestValidationTest (ADR 0014).
     @Test
-    void create_missingField_returnsBadRequest() throws Exception {
+    void shouldReturnBadRequestWhenFieldIsMissing() throws Exception {
         // when & then
         expectError(postJson("{\"sourceId\":1,\"targetId\":2}").andExpect(status().isBadRequest()), "VALIDATION_FAILED")
                 .andExpect(jsonPath("$.message").value("amount: must not be null"));
@@ -145,7 +157,7 @@ class TransferControllerTest {
                 "{\"sourceId\":1,\"targetId\":2,\"amount\":\"abc\"}", // not a number
                 "{\"sourceId\":\"one\",\"targetId\":2,\"amount\":100}" // not an id
             })
-    void create_wrongFieldType_returnsBadRequest(String body) throws Exception {
+    void shouldReturnBadRequestWhenFieldHasWrongType(String body) throws Exception {
         // when & then
         expectError(postJson(body).andExpect(status().isBadRequest()), "MALFORMED_REQUEST");
 
@@ -153,7 +165,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void create_invalidField_messageNamesTheBrokenRule() throws Exception {
+    void shouldNameBrokenRuleInMessageWhenFieldIsInvalid() throws Exception {
         // when & then
         expectError(
                         postJson("{\"sourceId\":1,\"targetId\":1,\"amount\":100}")
@@ -163,7 +175,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void create_severalInvalidFields_messageListsThemSortedByName() throws Exception {
+    void shouldListFieldsSortedByNameInMessageWhenSeveralFieldsAreInvalid() throws Exception {
         // when & then
         expectError(
                         postJson("{\"sourceId\":0,\"targetId\":2,\"amount\":0}").andExpect(status().isBadRequest()),
@@ -173,7 +185,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void create_nonEnglishClientLocale_messageStaysEnglish() throws Exception {
+    void shouldKeepMessageInEnglishWhenClientLocaleIsNotEnglish() throws Exception {
         // when & then
         // spring.web.locale-resolver=fixed: Accept-Language must not switch Bean Validation's language.
         expectError(
@@ -188,7 +200,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void create_malformedJson_returnsBadRequest() throws Exception {
+    void shouldReturnBadRequestWhenJsonIsMalformed() throws Exception {
         // when & then
         expectError(postJson("{\"sourceId\":1,\"targetId\":").andExpect(status().isBadRequest()), "MALFORMED_REQUEST");
 
@@ -196,7 +208,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void transfers_wrongHttpMethod_returnsMethodNotAllowed() throws Exception {
+    void shouldReturnMethodNotAllowedWhenHttpMethodIsWrong() throws Exception {
         // when & then
         expectError(
                 mockMvc.perform(withValidHeaders(get(URL))).andExpect(status().isMethodNotAllowed()),
@@ -204,7 +216,7 @@ class TransferControllerTest {
     }
 
     @Test
-    void create_nonJsonContentType_returnsUnsupportedMediaType() throws Exception {
+    void shouldReturnUnsupportedMediaTypeWhenContentTypeIsNotJson() throws Exception {
         // when & then
         expectError(
                 mockMvc.perform(withValidHeaders(post(URL))

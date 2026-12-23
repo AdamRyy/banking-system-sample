@@ -20,25 +20,19 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.test.utils.KafkaTestUtils;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
  * The whole flow over real HTTP, black-box: state is checked only through the public API (no GET returns a
- * balance, so the target's balance is left to TransferServiceIntegrationTest). The transfer commits, so
- * @DirtiesContext.
+ * balance, so the target's balance is left to TransferServiceIntegrationTest). The base class resets the seed data
+ * before the test.
  */
-@BankingSpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureRestTestClient
-@DirtiesContext
-class TransferE2ETest {
+class TransferE2ETest extends SharedContextTestBase {
 
     @Autowired
     private RestTestClient client;
@@ -76,7 +70,7 @@ class TransferE2ETest {
     }
 
     @Test
-    void create_validRequest_returnsCreatedPublishesEventAndUpdatesAccounts() {
+    void shouldReturnCreatedPublishEventAndUpdateAccountsWhenTransferRequestIsValid() {
         // when
         TransferResponse response = client.post()
                 .uri("/api/v1/transfers")

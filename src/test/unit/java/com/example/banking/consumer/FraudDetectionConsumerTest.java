@@ -51,7 +51,7 @@ class FraudDetectionConsumerTest {
     }
 
     @Test
-    void on_amountAboveThreshold_logsFraudAlert(CapturedOutput output) {
+    void shouldLogFraudAlertWhenAmountIsAboveThreshold(CapturedOutput output) {
         // given
         givenFirstDelivery();
 
@@ -66,7 +66,7 @@ class FraudDetectionConsumerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"10000.00", "9999.99"})
-    void on_amountUpToThreshold_logsNoAlert(String amount, CapturedOutput output) {
+    void shouldLogNoAlertWhenAmountIsUpToThreshold(String amount, CapturedOutput output) {
         // given
         givenFirstDelivery();
 
@@ -79,7 +79,7 @@ class FraudDetectionConsumerTest {
     }
 
     @Test
-    void on_duplicateEvent_skipsRecord(CapturedOutput output) {
+    void shouldSkipRecordWhenEventIsDuplicate(CapturedOutput output) {
         // given
         when(processedMessageRepository.insertIfAbsent(FraudDetectionConsumer.GROUP_ID, 101L, NOW))
                 .thenReturn(0);
@@ -94,7 +94,7 @@ class FraudDetectionConsumerTest {
     }
 
     @Test
-    void on_tombstone_skipsRecord(CapturedOutput output) {
+    void shouldSkipRecordWhenRecordIsTombstone(CapturedOutput output) {
         // when
         consumer.on(null);
 
@@ -104,7 +104,7 @@ class FraudDetectionConsumerTest {
     }
 
     @Test
-    void on_eventWithoutAmount_skipsRecord(CapturedOutput output) {
+    void shouldSkipRecordWhenEventHasNoAmount(CapturedOutput output) {
         // when
         consumer.on(new TransferCompletedEvent(101L, null, null, null, null)); // what "{}" deserializes to
 
@@ -116,7 +116,7 @@ class FraudDetectionConsumerTest {
     }
 
     @Test
-    void on_eventWithoutTransferId_skipsRecord(CapturedOutput output) {
+    void shouldSkipRecordWhenEventHasNoTransferId(CapturedOutput output) {
         // when
         consumer.on(new TransferCompletedEvent(
                 null, null, null, new BigDecimal("15000.00"), null)); // nothing to deduplicate on

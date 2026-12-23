@@ -15,7 +15,7 @@ class ErrorResponseTest {
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     @Test
-    void of_codeAndMessage_setsTimestampWithoutCorrelationId() {
+    void shouldSetTimestampWithoutCorrelationIdWhenCreatedFromCodeAndMessage() {
         // when
         ErrorResponse response = ErrorResponse.of(ErrorCode.INSUFFICIENT_FUNDS, "no money", null, NOW);
 
@@ -27,21 +27,21 @@ class ErrorResponseTest {
     }
 
     @Test
-    void of_correlationIdGiven_carriesIt() {
+    void shouldCarryCorrelationIdWhenCorrelationIdIsGiven() {
         // when & then
         assertThat(ErrorResponse.of(ErrorCode.NOT_FOUND, "x", "abc-123", NOW).correlationId())
                 .isEqualTo("abc-123");
     }
 
     @Test
-    void of_httpStatus_usesStatusNameAsCode() {
+    void shouldUseStatusNameAsCodeWhenCreatedFromHttpStatus() {
         // when & then
         assertThat(ErrorResponse.of(HttpStatus.NOT_ACCEPTABLE, "x", null, NOW).code())
                 .isEqualTo("NOT_ACCEPTABLE");
     }
 
     @Test
-    void forStatus_serverError_hidesDetails() {
+    void shouldHideDetailsWhenStatusIsServerError() {
         // when
         ErrorResponse response = ErrorResponse.forStatus(HttpStatus.SERVICE_UNAVAILABLE, null, NOW);
 
@@ -52,7 +52,7 @@ class ErrorResponseTest {
     }
 
     @Test
-    void serialize_timestamp_writesIsoUtc() {
+    void shouldWriteIsoUtcWhenSerializingTimestamp() {
         // when
         String json = mapper.writeValueAsString(ErrorResponse.of(ErrorCode.NOT_FOUND, "x", null, NOW));
 
@@ -61,7 +61,7 @@ class ErrorResponseTest {
     }
 
     @Test
-    void serialize_nullCorrelationId_omitsIt() {
+    void shouldOmitCorrelationIdWhenSerializingNullCorrelationId() {
         // when
         String json = mapper.writeValueAsString(ErrorResponse.of(ErrorCode.NOT_FOUND, "x", null, NOW));
 
@@ -70,7 +70,7 @@ class ErrorResponseTest {
     }
 
     @Test
-    void serialize_correlationId_usesHeaderStyleKey() {
+    void shouldUseHeaderStyleKeyWhenSerializingCorrelationId() {
         // when
         String json = mapper.writeValueAsString(new ErrorResponse("NOT_FOUND", "x", NOW, "abc-123"));
 
