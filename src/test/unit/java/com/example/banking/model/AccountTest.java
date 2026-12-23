@@ -92,19 +92,7 @@ class AccountTest {
         assertState(account, "20000.00", "0.00");
     }
 
-    @Test
-    void shouldAccumulateAgainstLimitWhenDebitingConsecutively() {
-        // given
-        Account account = account("20000");
-        account.debit(new BigDecimal("6000"), CLOCK);
-        account.debit(new BigDecimal("3000"), CLOCK);
-
-        // when & then
-        assertThatThrownBy(() -> account.debit(new BigDecimal("1000.01"), CLOCK)) // 1000.00 left of the limit
-                .isInstanceOf(TransferLimitExceededException.class);
-        assertState(account, "11000.00", "9000.00");
-    }
-
+    /** The only window case here: debit must call resetIfExpired; the window rules themselves are in LimitsTest. */
     @Test
     void shouldMakeLimitAvailableAgainWhenLimitWasUsedYesterday() {
         // given

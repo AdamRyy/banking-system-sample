@@ -38,6 +38,17 @@ class AccountServiceTest {
     }
 
     @Test
+    void shouldThrowAccountNotFoundWhenAccountIsUnknown() {
+        // given
+        when(accountRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> accountService.getAccount(99L))
+                .isInstanceOf(AccountNotFoundException.class)
+                .hasMessage("Account with id 99 not found");
+    }
+
+    @Test
     void shouldDelegateToRepositoryWhenSavingAccount() {
         // given
         when(accountRepository.save(account)).thenReturn(account);
@@ -52,7 +63,7 @@ class AccountServiceTest {
         when(accountRepository.findById(1L)).thenReturn(Optional.of(account));
 
         // when & then
-        assertThat(accountService.getLimits(1L).getLimit()).isEqualTo(new BigDecimal("10000.00"));
+        assertThat(accountService.getLimits(1L)).isSameAs(account.getLimits());
     }
 
     @Test
@@ -61,8 +72,6 @@ class AccountServiceTest {
         when(accountRepository.findById(99L)).thenReturn(Optional.empty());
 
         // when & then
-        assertThatThrownBy(() -> accountService.getLimits(99L))
-                .isInstanceOf(AccountNotFoundException.class)
-                .hasMessage("Account with id 99 not found");
+        assertThatThrownBy(() -> accountService.getLimits(99L)).isInstanceOf(AccountNotFoundException.class);
     }
 }
