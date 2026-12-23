@@ -64,9 +64,12 @@ class TransferServiceIntegrationTest {
     @MockitoBean
     private Outbox outbox;
 
-    private record AccountState(BigDecimal balance, BigDecimal used, long historyRows) {}
+    private record AccountState(BigDecimal balance, BigDecimal used, long historyRows) {
+    }
 
-    /** Read in a new transaction, so it shows only what was committed. */
+    /**
+     * Read in a new transaction, so it shows only what was committed.
+     */
     private AccountState stateOf(long accountId) {
         return transactionTemplate.execute(_ -> {
             Account account = accountRepository.findById(accountId).orElseThrow();
@@ -126,7 +129,9 @@ class TransferServiceIntegrationTest {
         assertThat(stateOf(TARGET)).isEqualTo(target);
     }
 
-    /** A clock the test can move. TransferService and Limits read the instant and the zone from it. */
+    /**
+     * A clock the test can move. TransferService and Limits read the instant and the zone from it.
+     */
     static class SettableClock extends Clock {
 
         private volatile Instant now = Instant.parse("2026-11-12T10:00:00Z");
