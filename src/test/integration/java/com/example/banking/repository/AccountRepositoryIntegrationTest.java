@@ -38,7 +38,7 @@ class AccountRepositoryIntegrationTest {
     private EntityManager entityManager;
 
     @Test
-    void findAll_seedData_returnsTwoAccounts() {
+    void shouldReturnTwoAccountsWhenFindingAllSeedData() {
         // when
         List<Account> accounts = accountRepository.findAll();
 
@@ -52,7 +52,7 @@ class AccountRepositoryIntegrationTest {
     }
 
     @Test
-    void dailyLimitResetAt_savedAndReloaded_keepsTheSameDay() {
+    void shouldKeepSameDayWhenDailyLimitResetAtIsSavedAndReloaded() {
         // given
         Account account = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         assertThat(account.getLimits().getResetAt())
@@ -69,7 +69,7 @@ class AccountRepositoryIntegrationTest {
     }
 
     @Test
-    void save_everyUpdate_incrementsVersion() {
+    void shouldIncrementVersionWhenAccountIsUpdated() {
         // given
         Account account = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         long before = account.getVersion();
@@ -83,7 +83,7 @@ class AccountRepositoryIntegrationTest {
     }
 
     @Test
-    void flush_staleVersion_throwsOptimisticLockingFailureAndLeavesBalanceUnchanged() {
+    void shouldThrowOptimisticLockingFailureAndLeaveBalanceUnchangedWhenFlushingStaleVersion() {
         // given
         Account account = accountRepository.findByAccountNumber(FIRST).orElseThrow();
         // Simulates another transaction committing a change after we read the row.
@@ -108,7 +108,7 @@ class AccountRepositoryIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"1234567890123456789012345", "123456789012345678901234567"}) // 25 and 27 chars
-    void save_accountNumberNot26Characters_throwsConstraintViolation(String accountNumber) {
+    void shouldThrowConstraintViolationWhenAccountNumberIsNot26Characters(String accountNumber) {
         // given
         Account account = new Account(null, accountNumber, new BigDecimal("100.00"), new Limits());
 

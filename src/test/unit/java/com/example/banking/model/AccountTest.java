@@ -27,7 +27,7 @@ class AccountTest {
     }
 
     @Test
-    void credit_anyAmount_increasesBalanceAndLeavesLimitUntouched() {
+    void shouldIncreaseBalanceAndLeaveLimitUntouchedWhenCreditingAnyAmount() {
         // given
         Account account = account("1000");
 
@@ -39,13 +39,13 @@ class AccountTest {
     }
 
     @Test
-    void constructor_unnormalizedBalance_normalizesIt() {
+    void shouldNormalizeBalanceWhenConstructedWithUnnormalizedBalance() {
         // when & then
         assertThat(account("100").getBalance()).isEqualTo(new BigDecimal("100.00"));
     }
 
     @Test
-    void debit_withinBalanceAndLimit_reducesBalanceAndUsesLimit() {
+    void shouldReduceBalanceAndUseLimitWhenDebitIsWithinBalanceAndLimit() {
         // given
         Account account = account("5000");
 
@@ -57,7 +57,7 @@ class AccountTest {
     }
 
     @Test
-    void debit_exactBalance_isAllowed() {
+    void shouldAllowDebitWhenAmountEqualsBalance() {
         // given
         Account account = account("5000");
 
@@ -69,7 +69,7 @@ class AccountTest {
     }
 
     @Test
-    void debit_aboveBalance_throwsAndLeavesStateUnchanged() {
+    void shouldThrowAndLeaveStateUnchangedWhenDebitIsAboveBalance() {
         // given
         Account account = account("500");
 
@@ -81,7 +81,7 @@ class AccountTest {
     }
 
     @Test
-    void debit_aboveRemainingLimit_throwsAndLeavesStateUnchanged() {
+    void shouldThrowAndLeaveStateUnchangedWhenDebitIsAboveRemainingLimit() {
         // given
         Account account = account("20000");
 
@@ -93,7 +93,7 @@ class AccountTest {
     }
 
     @Test
-    void debit_consecutiveDebits_accumulateAgainstLimit() {
+    void shouldAccumulateAgainstLimitWhenDebitingConsecutively() {
         // given
         Account account = account("20000");
         account.debit(new BigDecimal("6000"), CLOCK);
@@ -106,7 +106,7 @@ class AccountTest {
     }
 
     @Test
-    void debit_limitUsedYesterday_isAvailableAgainToday() {
+    void shouldMakeLimitAvailableAgainWhenLimitWasUsedYesterday() {
         // given
         Account account = account("20000");
         account.debit(new BigDecimal("9000"), Clock.offset(CLOCK, Duration.ofDays(-1)));
@@ -119,7 +119,7 @@ class AccountTest {
     }
 
     @Test
-    void debit_aboveLimitAndBalance_reportsLimitFirst() {
+    void shouldReportLimitFirstWhenDebitIsAboveLimitAndBalance() {
         // given
         Account account = account("500");
 

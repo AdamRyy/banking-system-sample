@@ -29,7 +29,7 @@ class AccountServiceTest {
             new Account(1L, "12345678901234567890123456", new BigDecimal("5000.00"), new Limits());
 
     @Test
-    void getAccount_existingAccount_returnsItFromRepository() {
+    void shouldReturnAccountFromRepositoryWhenAccountExists() {
         // given
         when(accountRepository.findById(1L)).thenReturn(Optional.of(account));
 
@@ -38,7 +38,7 @@ class AccountServiceTest {
     }
 
     @Test
-    void save_account_delegatesToRepository() {
+    void shouldDelegateToRepositoryWhenSavingAccount() {
         // given
         when(accountRepository.save(account)).thenReturn(account);
 
@@ -47,7 +47,7 @@ class AccountServiceTest {
     }
 
     @Test
-    void getLimits_existingAccount_returnsLimits() {
+    void shouldReturnLimitsWhenLimitsRequestedForExistingAccount() {
         // given
         when(accountRepository.findById(1L)).thenReturn(Optional.of(account));
 
@@ -56,7 +56,7 @@ class AccountServiceTest {
     }
 
     @Test
-    void getLimits_unknownAccount_throwsAccountNotFound() {
+    void shouldThrowAccountNotFoundWhenLimitsRequestedForUnknownAccount() {
         // given
         when(accountRepository.findById(99L)).thenReturn(Optional.empty());
 

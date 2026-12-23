@@ -37,7 +37,7 @@ class TransferIntegrationTest {
     private EntityManager entityManager;
 
     @Test
-    void getLimits_tokenForAnotherAccount_returnsForbidden() throws Exception {
+    void shouldReturnForbiddenWhenLimitsRequestedWithTokenForAnotherAccount() throws Exception {
         // when & then
         // One wiring case through the real security filter chain; the rule itself is in RequestHeadersInterceptorTest.
         mockMvc.perform(withValidHeaders(get("/api/v1/accounts/2/limits"), 1))
@@ -47,7 +47,7 @@ class TransferIntegrationTest {
 
     /** Guards against N+1: the lazy account must never be loaded while mapping rows to DTOs. */
     @Test
-    void getTransfers_anyPage_runsFixedNumberOfQueries() throws Exception {
+    void shouldRunFixedNumberOfQueriesWhenAnyTransfersPageIsRequested() throws Exception {
         // given
         for (int i = 0; i < 3; i++) {
             mockMvc.perform(withValidHeaders(post("/api/v1/transfers"))

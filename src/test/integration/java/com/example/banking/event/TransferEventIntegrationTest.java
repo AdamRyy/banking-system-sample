@@ -96,7 +96,7 @@ class TransferEventIntegrationTest {
     }
 
     @Test
-    void transfer_committed_publishesOneEventKeyedBySourceAccount() {
+    void shouldPublishOneEventKeyedBySourceAccountWhenTransferIsCommitted() {
         // when
         transfer("250.00");
 
@@ -113,7 +113,7 @@ class TransferEventIntegrationTest {
     }
 
     @Test
-    void transfer_rejectedThenCommitted_publishesOnlyTheCommittedOne() {
+    void shouldPublishOnlyCommittedTransferWhenRejectedTransferIsFollowedByCommittedOne() {
         // given
         assertThatThrownBy(() -> transfer("999999.00")).isInstanceOf(TransferRejectedException.class);
 
@@ -129,7 +129,7 @@ class TransferEventIntegrationTest {
     }
 
     @Test
-    void transfer_failureAfterOutboxWrite_publishesNothing() {
+    void shouldPublishNothingWhenTransferFailsAfterOutboxWrite() {
         // given
         // The last step of transfer(): the outbox row is written, then the transaction fails.
         doAnswer(invocation -> {

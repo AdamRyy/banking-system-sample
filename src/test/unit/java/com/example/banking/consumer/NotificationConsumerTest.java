@@ -44,7 +44,7 @@ class NotificationConsumerTest {
     }
 
     @Test
-    void on_transferEvent_logsNotification(CapturedOutput output) {
+    void shouldLogNotificationWhenTransferEventArrives(CapturedOutput output) {
         // given
         when(processedMessageRepository.insertIfAbsent(NotificationConsumer.GROUP_ID, 101L, NOW))
                 .thenReturn(1);
@@ -59,7 +59,7 @@ class NotificationConsumerTest {
     }
 
     @Test
-    void on_duplicateEvent_skipsRecord(CapturedOutput output) {
+    void shouldSkipRecordWhenEventIsDuplicate(CapturedOutput output) {
         // given
         when(processedMessageRepository.insertIfAbsent(NotificationConsumer.GROUP_ID, 101L, NOW))
                 .thenReturn(0);
@@ -74,7 +74,7 @@ class NotificationConsumerTest {
     }
 
     @Test
-    void on_tombstone_skipsRecord(CapturedOutput output) {
+    void shouldSkipRecordWhenRecordIsTombstone(CapturedOutput output) {
         // when
         consumer.on(null);
 
@@ -86,7 +86,7 @@ class NotificationConsumerTest {
     }
 
     @Test
-    void on_eventWithoutAmount_skipsRecord(CapturedOutput output) {
+    void shouldSkipRecordWhenEventHasNoAmount(CapturedOutput output) {
         // when
         consumer.on(new TransferCompletedEvent(101L, null, null, null, null)); // what "{}" deserializes to
 
@@ -98,7 +98,7 @@ class NotificationConsumerTest {
     }
 
     @Test
-    void on_eventWithoutTransferId_skipsRecord(CapturedOutput output) {
+    void shouldSkipRecordWhenEventHasNoTransferId(CapturedOutput output) {
         // when
         consumer.on(new TransferCompletedEvent(
                 null, null, null, new BigDecimal("1500.00"), null)); // nothing to deduplicate on

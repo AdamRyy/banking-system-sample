@@ -79,7 +79,7 @@ class TransferConcurrencyIntegrationTest {
     }
 
     @Test
-    void create_twoConcurrentTransfersExceedingBalance_oneSucceedsOtherReturnsConflict() throws Exception {
+    void shouldLetOneSucceedAndReturnConflictForOtherWhenTwoConcurrentTransfersExceedBalance() throws Exception {
         // given
         BigDecimal balanceB = balanceOf(TARGET_B);
         BigDecimal balanceC = balanceOf(targetC);
@@ -103,8 +103,7 @@ class TransferConcurrencyIntegrationTest {
     }
 
     @Test
-    void create_twoConcurrentTransfersSecondReadsAfterFirstCommit_oneSucceedsOtherReturnsUnprocessable()
-            throws Exception {
+    void shouldLetOneSucceedAndReturnUnprocessableForOtherWhenSecondTransferReadsAfterFirstCommit() throws Exception {
         // given
         BigDecimal balanceB = balanceOf(TARGET_B);
         BigDecimal balanceC = balanceOf(targetC);

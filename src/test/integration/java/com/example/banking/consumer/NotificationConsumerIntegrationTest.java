@@ -41,7 +41,7 @@ class NotificationConsumerIntegrationTest {
     }
 
     @Test
-    void on_eventOnTopic_logsNotificationAndMarksItProcessed(CapturedOutput output) throws Exception {
+    void shouldLogNotificationAndMarkEventProcessedWhenEventIsOnTopic(CapturedOutput output) throws Exception {
         // given
         TransferCompletedEvent event = newEvent("250.00");
 
@@ -57,7 +57,7 @@ class NotificationConsumerIntegrationTest {
     }
 
     @Test
-    void on_sameEventDeliveredTwice_logsNotificationOnce(CapturedOutput output) throws Exception {
+    void shouldLogNotificationOnceWhenSameEventIsDeliveredTwice(CapturedOutput output) throws Exception {
         // given
         TransferCompletedEvent event = newEvent("250.00");
 

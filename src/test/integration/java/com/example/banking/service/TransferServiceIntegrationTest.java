@@ -92,7 +92,7 @@ class TransferServiceIntegrationTest {
     // Each test starts on its own day, so the first debit opens a fresh limit window whatever earlier tests used.
 
     @Test
-    void transfer_validRequest_commitsBalancesUsedLimitAndBothHistoryRows() {
+    void shouldCommitBalancesUsedLimitAndBothHistoryRowsWhenTransferRequestIsValid() {
         // given
         clock.set(Instant.parse("2026-11-12T10:00:00Z"));
         AccountState source = stateOf(SOURCE);
@@ -122,7 +122,7 @@ class TransferServiceIntegrationTest {
     }
 
     @Test
-    void transfer_separateTransactions_accumulateUsedLimitUntilNextDay() {
+    void shouldAccumulateUsedLimitUntilNextDayWhenTransfersRunInSeparateTransactions() {
         // given
         clock.set(Instant.parse("2026-11-14T10:00:00Z"));
 
@@ -142,7 +142,7 @@ class TransferServiceIntegrationTest {
     }
 
     @Test
-    void transfer_failureAfterHistoryInsert_rollsBackBalancesUsedLimitAndHistory() {
+    void shouldRollBackBalancesUsedLimitAndHistoryWhenTransferFailsAfterHistoryInsert() {
         // given
         clock.set(Instant.parse("2026-11-16T10:00:00Z"));
         AccountState source = stateOf(SOURCE);

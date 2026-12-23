@@ -60,7 +60,7 @@ class TransferHistoryServiceTest {
     }
 
     @Test
-    void save_transfer_buildsOutgoingAndIncomingRowsAndDelegatesToRepository() {
+    void shouldBuildOutgoingAndIncomingRowsAndDelegateToRepositoryWhenSavingTransfer() {
         // given
         Account target = new Account(2L, "65432109876543210987654321", new BigDecimal("1000"), new Limits());
 
@@ -90,7 +90,7 @@ class TransferHistoryServiceTest {
     }
 
     @Test
-    void getTransferHistory_unknownAccount_throwsWithoutQueryingHistory() {
+    void shouldThrowWithoutQueryingHistoryWhenAccountIsUnknown() {
         // given
         when(accountRepository.existsById(99L)).thenReturn(false);
 
@@ -103,7 +103,7 @@ class TransferHistoryServiceTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"foo", "account.balance"})
-    void getTransferHistory_disallowedSortProperty_throwsInvalidSort(String property) {
+    void shouldThrowInvalidSortWhenSortPropertyIsDisallowed(String property) {
         // given
         when(accountRepository.existsById(1L)).thenReturn(true);
 
@@ -119,7 +119,7 @@ class TransferHistoryServiceTest {
     }
 
     @Test
-    void getTransferHistory_sortWithoutId_addsIdTieBreakerInFirstOrderDirection() {
+    void shouldAddIdTieBreakerInFirstOrderDirectionWhenSortHasNoId() {
         // given
         when(accountRepository.existsById(1L)).thenReturn(true);
         when(transferHistoryRepository.findByAccountId(eq(1L), any())).thenReturn(Page.empty());
@@ -135,7 +135,7 @@ class TransferHistoryServiceTest {
     }
 
     @Test
-    void getTransferHistory_sortContainingId_keepsSortUnchanged() {
+    void shouldKeepSortUnchangedWhenSortContainsId() {
         // given
         when(accountRepository.existsById(1L)).thenReturn(true);
         when(transferHistoryRepository.findByAccountId(eq(1L), any())).thenReturn(Page.empty());
@@ -148,7 +148,7 @@ class TransferHistoryServiceTest {
     }
 
     @Test
-    void getTransferHistory_existingAccount_mapsPageToDtosAndKeepsTotals() {
+    void shouldMapPageToDtosAndKeepTotalsWhenAccountExists() {
         // given
         TransferHistory history = new TransferHistory(
                 41L, account, "65432109876543210987654321", new BigDecimal("100"), NOW, TransferDirection.OUTGOING);

@@ -35,7 +35,7 @@ class RsaRequestHeadersInterceptorTest {
     private TransferHistoryService transferHistoryService;
 
     @Test
-    void request_validRsaToken_isAccepted() throws Exception {
+    void shouldAcceptRequestWhenRsaTokenIsValid() throws Exception {
         // given
         when(accountService.getLimits(1L)).thenReturn(new Limits());
 

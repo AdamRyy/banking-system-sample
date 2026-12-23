@@ -23,7 +23,7 @@ class ProcessedMessageRepositoryIntegrationTest {
     private ProcessedMessageRepository processedMessageRepository;
 
     @Test
-    void insertIfAbsent_newMessage_returnsOne() {
+    void shouldReturnOneWhenMessageIsNew() {
         // when
         int inserted = processedMessageRepository.insertIfAbsent(SUBSCRIBER, 101L, FIRST_TIME);
 
@@ -36,7 +36,7 @@ class ProcessedMessageRepositoryIntegrationTest {
     }
 
     @Test
-    void insertIfAbsent_sameSubscriberAndMessage_returnsZero() {
+    void shouldReturnZeroWhenSubscriberAndMessageAreAlreadyProcessed() {
         // given
         assertThat(processedMessageRepository.insertIfAbsent(SUBSCRIBER, 101L, FIRST_TIME))
                 .isEqualTo(1);
@@ -54,7 +54,7 @@ class ProcessedMessageRepositoryIntegrationTest {
     }
 
     @Test
-    void insertIfAbsent_otherSubscriber_returnsOne() {
+    void shouldReturnOneWhenOtherSubscriberProcessesSameMessage() {
         // given
         assertThat(processedMessageRepository.insertIfAbsent(SUBSCRIBER, 101L, FIRST_TIME))
                 .isEqualTo(1);

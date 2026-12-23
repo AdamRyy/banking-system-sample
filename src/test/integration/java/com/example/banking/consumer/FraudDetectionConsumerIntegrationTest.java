@@ -43,7 +43,7 @@ class FraudDetectionConsumerIntegrationTest {
     }
 
     @Test
-    void on_amountAboveThreshold_logsFraudAlertAndMarksItProcessed(CapturedOutput output) throws Exception {
+    void shouldLogFraudAlertAndMarkEventProcessedWhenAmountIsAboveThreshold(CapturedOutput output) throws Exception {
         // given
         TransferCompletedEvent event = newEvent("15000.00");
 
@@ -59,7 +59,7 @@ class FraudDetectionConsumerIntegrationTest {
     }
 
     @Test
-    void on_sameEventDeliveredTwice_logsFraudAlertOnce(CapturedOutput output) throws Exception {
+    void shouldLogFraudAlertOnceWhenSameEventIsDeliveredTwice(CapturedOutput output) throws Exception {
         // given
         TransferCompletedEvent event = newEvent("15000.00");
 

@@ -3,7 +3,7 @@
 Implement the test strategy agreed in the "Szablon modelu testów i piramidy" doc in the repo `AdamRyy/banking-system-sample`.
 The goal is a set of tests where each feature is tested on the layer that can actually catch its bugs. More tests is not the goal.
 
-Follow `.claude/CLAUDE.md` for everything this spec doesn't override: test names (`behaviour_scenario_expectedResult`),
+Follow `.claude/CLAUDE.md` for everything this spec doesn't override: test names (`shouldExpectedBehaviourWhenStateUnderTest`),
 `// given` / `// when` / `// then`, AssertJ, `./mvnw spotless:apply` once at the end, and `./mvnw verify` green before you finish.
 
 **Prerequisite (Adam does it, not part of this work):** commit `OutboxConfig`, `ProcessedMessage`, `ProcessedMessageId`,
@@ -40,10 +40,10 @@ Three test source roots under `src/test`, packages unchanged (package-private he
   the wiring. Prune the existing overlaps:
   - JWT rules belong to `JwtConfigTest`. In `RequestHeadersInterceptorTest`, delete `request_expiredToken_*`, `request_tokenSignedWithAnotherKey_*`,
     `request_tokenWithoutAccountId_*` and `request_tokenWithoutExpiration_*` (keep missing/invalid Authorization → 401 with challenge).
-    In `RsaRequestHeadersInterceptorTest`, keep only `request_validRsaToken_isAccepted`.
+    In `RsaRequestHeadersInterceptorTest`, keep only `shouldAcceptRequestWhenRsaTokenIsValid`.
   - `/{accountId}` ownership belongs to `RequestHeadersInterceptorTest`. Delete `AccountControllerTest.getLimits_accountIdNotMatchingToken_*`.
   - Amount digit limits belong to `TransferRequestValidationTest`. Delete `TransferControllerTest.create_amountOutsideDigitLimits_*`.
-  - `TransferIntegrationTest` keeps only what needs the full context: `getTransfers_anyPage_runsFixedNumberOfQueries` and one 403 case through
+  - `TransferIntegrationTest` keeps only what needs the full context: `shouldRunFixedNumberOfQueriesWhenAnyTransfersPageIsRequested` and one 403 case through
     the real filter chain. Delete its transfer, sort, unknown-account and history-page tests (covered by `TransferServiceIntegrationTest`,
     the rollback test, `TransferHistoryIntegrationTest` and `TransferE2ETest`).
   - Kafka integration tests use one representative amount per consumer. The fraud threshold boundaries stay in `FraudDetectionConsumerTest`.
@@ -94,7 +94,7 @@ Three test source roots under `src/test`, packages unchanged (package-private he
 
 - **Integration with DB:** deterministic, no threads. Bump the row's version before saving a stale copy, then assert `OptimisticLockingFailureException` **and that the balance in the DB is unchanged** (read in a new transaction). Approach: white-box.
   Existing: `AccountRepositoryIntegrationTest.flush_staleVersion_throwsOptimisticLockingFailure`. Extend it with the balance check (no service-level variant).
-- **Web slice:** the service throws `OptimisticLockingFailureException` and the API returns 409 `CONCURRENT_MODIFICATION`, so the client can retry. Existing: `TransferControllerTest.create_concurrentModification_returnsConflict`. Approach: grey-box.
+- **Web slice:** the service throws `OptimisticLockingFailureException` and the API returns 409 `CONCURRENT_MODIFICATION`, so the client can retry. Existing: `TransferControllerTest.shouldReturnConflictWhenConcurrentModificationOccurs`. Approach: grey-box.
 
 ### 6. Transaction rollback
 
