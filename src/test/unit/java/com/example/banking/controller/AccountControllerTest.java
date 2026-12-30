@@ -1,6 +1,7 @@
 package com.example.banking.controller;
 
 import static com.example.banking.controller.TestHeaders.CORRELATION_ID;
+import static com.example.banking.controller.TestHeaders.CORRELATION_ID_HEADER;
 import static com.example.banking.controller.TestHeaders.withValidHeaders;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -185,6 +186,24 @@ class AccountControllerTest {
                 mockMvc.perform(withValidHeaders(get("/api/v1/accounts/{id}/transfers", accountId)))
                         .andExpect(status().isBadRequest()),
                 "VALIDATION_FAILED");
+
+        verify(transferHistoryService, never()).getTransferHistory(any(), any());
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenTransfersRequestedWithoutToken() throws Exception {
+        // when & then
+        mockMvc.perform(get("/api/v1/accounts/1/transfers").header(CORRELATION_ID_HEADER, CORRELATION_ID))
+                .andExpect(status().isUnauthorized());
+
+        verify(transferHistoryService, never()).getTransferHistory(any(), any());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenTransfersRequestedForAnotherAccount() throws Exception {
+        // when & then
+        mockMvc.perform(withValidHeaders(get("/api/v1/accounts/1/transfers"), 2))
+                .andExpect(status().isForbidden());
 
         verify(transferHistoryService, never()).getTransferHistory(any(), any());
     }

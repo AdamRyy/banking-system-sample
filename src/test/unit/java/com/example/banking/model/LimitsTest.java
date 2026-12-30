@@ -46,29 +46,34 @@ class LimitsTest {
     }
 
     @Test
-    void shouldKeepUsedPlusRemainingEqualToLimitWhenUsingAnyAmount() {
+    void shouldAccumulateUsedAmountWhenUsingRepeatedly() {
         // given
         Limits limits = new Limits();
 
-        // when & then
-        for (String amount : new String[] {"0.01", "2500", "1234.56", "0.99"}) {
-            limits.use(new BigDecimal(amount));
-            assertThat(limits.getUsed().add(limits.getRemaining()))
-                    .as("used %s + remaining %s", limits.getUsed(), limits.getRemaining())
-                    .isEqualByComparingTo(limits.getLimit());
-        }
+        // when
+        limits.use(new BigDecimal("6000.00"));
+        limits.use(new BigDecimal("3000.00"));
+
+        // then
+        assertThat(limits.getUsed()).isEqualTo(new BigDecimal("9000.00"));
+        assertThat(limits.allow(new BigDecimal("1000.00"))).isTrue();
+        assertThat(limits.allow(new BigDecimal("1000.01"))).isFalse();
     }
 
     @Test
-    void shouldAcceptUpToExactlyRemainingWhenAmountIsAroundRemainingLimit() {
+    void shouldAcceptUpToExactlyWholeLimitWhenNothingIsUsed() {
         // given
         Limits limits = new Limits();
 
         // when & then
         assertThat(limits.allow(new BigDecimal("10000"))).isTrue();
         assertThat(limits.allow(new BigDecimal("10000.01"))).isFalse();
+    }
 
+    @Test
+    void shouldAcceptUpToExactlyRemainingWhenPartOfLimitIsUsed() {
         // given
+        Limits limits = new Limits();
         limits.use(new BigDecimal("9500.00"));
 
         // when & then

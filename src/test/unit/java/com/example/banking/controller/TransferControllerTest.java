@@ -86,6 +86,18 @@ class TransferControllerTest {
     }
 
     @Test
+    void shouldReturnUnauthorizedWhenTransferRequestHasNoToken() throws Exception {
+        // when & then
+        mockMvc.perform(post(URL)
+                        .header(TestHeaders.CORRELATION_ID_HEADER, TestHeaders.CORRELATION_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
+                .andExpect(status().isUnauthorized());
+
+        verify(transferService, never()).transfer(any());
+    }
+
+    @Test
     void shouldReturnUnprocessableContentWhenLimitIsExceeded() throws Exception {
         // given
         TransferLimitExceededException ex =
